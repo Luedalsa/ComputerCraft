@@ -20,6 +20,11 @@ local crafts = {
         [2] = "minecraft:cobblestone",
         [5] = "minecraft:cobblestone",
         [8] = "minecraft:stick"
+    },
+    ["create:fluid_pipe"] = {
+        [4] = "create:copper_sheet",
+        [5] = "minecraft:copper_ingot",
+        [6] = "create:copper_sheet",
     }
 }
 
@@ -43,4 +48,4 @@ local function craft(item, amount, count)
     redstone_requester.request()
 end
 
-craft("minecraft:stone_sword")
+craft("create:fluid_pipe")
