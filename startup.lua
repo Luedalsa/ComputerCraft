@@ -17,26 +17,30 @@ redstone_requester.setAddress("miau.crafting")
 
 local crafts = {
     ["minecraft:stone_sword"] = {
-        { name="minecraft:calcite", count=1 },
-        { name="minecraft:cobblestone", count=1 },
-        { name="minecraft:calcite", count=1 },
-        { name="minecraft:calcite", count=1 },
-        { name="minecraft:cobblestone", count=1 },
-        { name="minecraft:calcite", count=1 },
-        { name="minecraft:calcite", count=1 },
-        { name="minecraft:stick", count=1 }
+        [2] = "minecraft:cobblestone",
+        [5] = "minecraft:cobblestone",
+        [8] = "minecraft:stick"
     }
 }
 
-local function craft(item, amount)
+local function craft(item, amount, count)
     local recipe = crafts[item]
 
     if not recipe then
         error("No existe un crafteo para: " .. item)
     end
 
-    redstone_requester.setRequest(amount or 1, table.unpack(recipe))
+    local ingredients = {}
+
+    for i = 1, 8 do
+        ingredients[i] = {
+            name = recipe[i] or "minecraft:calcite",
+            count = count or 1
+        }
+    end
+
+    redstone_requester.setRequest(amount or 1, table.unpack(ingredients, 1, 8))
     redstone_requester.request()
 end
 
-craft("minecraft:stone_sword", 1)
+craft("minecraft:stone_sword")
