@@ -15,13 +15,13 @@ redstone_requester.setAddress("miau.crafting")
 
 redstone_requester.setRequest(
     1, -- number of crafts we want
-    { name="minecraft:calcite", count = 1},
+    { name="minecraft:air", count = 1},
     { name="minecraft:cobblestone", count = 1},
-    { name="minecraft:calcite", count = 1},
-    { name="minecraft:calcite", count = 1},
+    { name="minecraft:air", count = 1},
+    { name="minecraft:air", count = 1},
     { name="minecraft:cobblestone", count = 1},
-    { name="minecraft:calcite", count = 1},
-    { name="minecraft:calcite", count = 1},
+    { name="minecraft:air", count = 1},
+    { name="minecraft:air", count = 1},
     { name="minecraft:stick", count = 1}
 )
 redstone_requester.request()
