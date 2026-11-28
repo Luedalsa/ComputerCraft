@@ -13,15 +13,15 @@ local redstone_requester = periph.get("redstone_requester")
 redstone_requester.setConfiguration("strict")
 redstone_requester.setAddress("miau.crafting")
 
-redstone_requester.setCraftingRequest(
+redstone_requester.setRequest(
     1, -- number of crafts we want
-    "minecraft:calcite",
-    "minecraft:cobblestone",
-    "minecraft:calcite",
-    "minecraft:calcite",
-    "minecraft:cobblestone",
-    "minecraft:calcite",
-    "minecraft:calcite",
-    "minecraft:stick"
+    { name="minecraft:calcite", count = 1},
+    { name="minecraft:cobblestone", count = 1},
+    { name="minecraft:calcite", count = 1},
+    { name="minecraft:calcite", count = 1},
+    { name="minecraft:cobblestone", count = 1},
+    { name="minecraft:calcite", count = 1},
+    { name="minecraft:calcite", count = 1},
+    { name="minecraft:stick", count = 1}
 )
 redstone_requester.request()
