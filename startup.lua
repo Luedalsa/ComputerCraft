@@ -1,9 +1,3 @@
-
----
---- Created by luedalsa
---- DateTime: 11/21/26 11:27 AM
----
-
 local periph = require("peripherals")
 
 periph.register("stock_ticker", "right")
@@ -15,14 +9,18 @@ local redstone_requester = periph.get("redstone_requester")
 redstone_requester.setConfiguration("strict")
 redstone_requester.setAddress("miau.crafting")
 
--- Recetas
+local GRID_SLOTS = 9
+local FILLER = "minecraft:calcite"
+local CHECK_INTERVAL = 10
+local PENDING_TIMEOUT = 300   -- segundos antes de dar por perdido un pedido
+local MAX_BATCH = 16          -- máximo de crafteos por solicitud
+
 local crafts = {
     ["minecraft:stone_sword"] = {
         [2] = "minecraft:cobblestone",
         [5] = "minecraft:cobblestone",
         [8] = "minecraft:stick"
     },
-
     ["create:fluid_pipe"] = {
         [4] = "create:copper_sheet",
         [5] = "minecraft:copper_ingot",
@@ -30,91 +28,78 @@ local crafts = {
     }
 }
 
--- Configuración de stock
 local limits = {
-    ["minecraft:stone_sword"] = {
-        min = 1,       -- Stock mínimo
-        target = 1,   -- Stock que queremos alcanzar
-        output = 1     -- Ítems obtenidos por crafteo
-    },
-
-    ["create:fluid_pipe"] = {
-        min = 16,
-        target = 64,
-        output = 1
-    }
+    ["minecraft:stone_sword"] = { min = 1,  target = 1,  output = 1 },
+    ["create:fluid_pipe"]     = { min = 16, target = 64, output = 4 } -- verificar
 }
 
--- Tiempo mínimo entre solicitudes del mismo ítem
-local cooldown = 60
-
-local lastRequest = {}
-
-local function craft(item, amount, count)
-    local recipe = crafts[item]
-
-    if not recipe then
-        error("No existe un crafteo para: " .. item)
-    end
-
-    local ingredients = {}
-
-    for i = 1, 8 do
-        ingredients[i] = {
-            name = recipe[i] or "minecraft:calcite",
-            count = count or 1
-        }
-    end
-
-    redstone_requester.setRequest(
-        amount or 1,
-        table.unpack(ingredients, 1, 8)
-    )
-
-    redstone_requester.request()
-
-    print("Solicitado: " .. item .. " x" .. (amount or 1))
+-- Validación al inicio
+for item in pairs(limits) do
+    assert(crafts[item], "Falta receta para: " .. item)
 end
 
--- Obtener stock en formato diccionario
-local function getStock()
-    local stock = {}
+local pending = {}  -- [item] = { expected = n, time = t }
 
-    for _, item in ipairs(stock_ticker.stock()) do
-        stock[item.name] = item.count
+local function now()
+    return os.epoch("utc") / 1000
+end
+
+local function craft(item, times)
+    local recipe = crafts[item]
+    local ingredients = {}
+
+    for i = 1, GRID_SLOTS do
+        ingredients[i] = { name = recipe[i] or FILLER, count = 1 }
     end
 
+    redstone_requester.setRequest(times, table.unpack(ingredients, 1, GRID_SLOTS))
+    return redstone_requester.request()
+end
+
+local function getStock()
+    local stock = {}
+    for _, entry in ipairs(stock_ticker.stock()) do
+        stock[entry.name] = (stock[entry.name] or 0) + entry.count
+    end
     return stock
 end
 
--- Comprobar y reponer stock
 local function checkStock()
     local stock = getStock()
-    local now = os.clock()
+    local t = now()
 
-    for item, config in pairs(limits) do
+    for item, cfg in pairs(limits) do
         local current = stock[item] or 0
+        local p = pending[item]
 
-        if current < config.min then
-            local last = lastRequest[item] or 0
+        -- Limpiar pedido pendiente si ya se cumplió o expiró
+        if p and (current >= p.expected or t - p.time >= PENDING_TIMEOUT) then
+            pending[item] = nil
+            p = nil
+        end
 
-            if now - last >= cooldown then
-                local missing = config.target - current
-                local amount = math.ceil(missing / config.output)
+        if not p and current < cfg.min then
+            local missing = cfg.target - current
+            local times = math.min(math.ceil(missing / cfg.output), MAX_BATCH)
 
-                if amount > 0 then
-                    print(item .. ": " .. current .. "/" .. config.target)
+            if times > 0 then
+                print(("%s: %d/%d -> pidiendo x%d"):format(item, current, cfg.target, times))
 
-                    craft(item, amount, 1)
-                    lastRequest[item] = now
+                local ok = craft(item, times)
+                if ok ~= false then
+                    pending[item] = { expected = current + times * cfg.output, time = t }
+                else
+                    print("Fallo al solicitar " .. item)
                 end
             end
         end
     end
 end
 
--- Bucle principal
 while true do
-    checkStock()
-    sleep(10)
+    local ok, err = pcall(checkStock)
+    if not ok then
+        print("Error: " .. tostring(err))
+    end
+    sleep(CHECK_INTERVAL)
 end
