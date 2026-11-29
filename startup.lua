@@ -32,7 +32,7 @@ local crafting_recipes = {
         [6] = "create:copper_sheet"
     },
     ["create:brass_nugget"] = {
-        "create:brass_ingot",
+        [1] = "create:brass_ingot",
     },
     ["create_iron_vaults:vault_upgrade_base"] = {
         [2] = "create:brass_nugget",
