@@ -93,6 +93,8 @@ local limits = {
     ["create:fluid_pipe"]     = { min = 64, target = 64, output = 4 },
     ["create:copper_sheet"]   = { min = 64, target = 64, output = 1 },
     ["create:brass_ingot"]    = { min = 64, target = 64, output = 2 },
+    ["create_iron_vaults:vault_upgrade_base"]    = { min = 64, target = 64, output = 2 },
+    ["create:brass_nugget"]   = { min = 64, target = 64, output = 9 },
 }
 
 ---------------------------------------------------------------------
