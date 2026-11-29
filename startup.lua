@@ -7,15 +7,20 @@ local stock_ticker = periph.get("stock_ticker")
 local redstone_requester = periph.get("redstone_requester")
 
 redstone_requester.setConfiguration("strict")
-redstone_requester.setAddress("miau.crafting")
 
+-- Configuración general
 local GRID_SLOTS = 9
 local FILLER = "minecraft:calcite"
 local CHECK_INTERVAL = 10
-local PENDING_TIMEOUT = 300   -- segundos antes de dar por perdido un pedido
-local MAX_BATCH = 16          -- máximo de crafteos por solicitud
+local PENDING_TIMEOUT = 300
+local MAX_BATCH = 16
 
-local crafts = {
+---------------------------------------------------------------------
+-- RECETAS
+-- crafting_recipes: ORDENADAS  -> [slot] = item (los vacíos se llenan con calcita)
+-- resto:            NO ORDENADAS -> [item] = cantidad por operación
+---------------------------------------------------------------------
+local crafting_recipes = {
     ["minecraft:stone_sword"] = {
         [2] = "minecraft:cobblestone",
         [5] = "minecraft:cobblestone",
@@ -28,31 +33,106 @@ local crafts = {
     }
 }
 
-local limits = {
-    ["minecraft:stone_sword"] = { min = 1,  target = 1,  output = 1 },
-    ["create:fluid_pipe"]     = { min = 16, target = 64, output = 4 } -- verificar
+local pressing_recipes = {
+    ["create:copper_sheet"] = {
+        ["minecraft:copper_ingot"] = 1
+    }
 }
 
--- Validación al inicio
-for item in pairs(limits) do
-    assert(crafts[item], "Falta receta para: " .. item)
+local mixing_heat_recipes = {
+    ["create:brass_ingot"] = {
+        ["minecraft:copper_ingot"] = 1,
+        ["create:zinc_ingot"] = 1
+    }
+}
+
+---------------------------------------------------------------------
+-- PROCESADORES
+---------------------------------------------------------------------
+local function buildOrdered(recipe)
+    local ingredients = {}
+    for i = 1, GRID_SLOTS do
+        ingredients[i] = { name = recipe[i] or FILLER, count = 1 }
+    end
+    return ingredients
 end
 
-local pending = {}  -- [item] = { expected = n, time = t }
+local function buildUnordered(recipe)
+    local names = {}
+    for name in pairs(recipe) do names[#names + 1] = name end
+    table.sort(names) -- orden estable entre ciclos
+
+    local ingredients = {}
+    for _, name in ipairs(names) do
+        ingredients[#ingredients + 1] = { name = name, count = recipe[name] }
+    end
+    return ingredients
+end
+
+local processors = {
+    crafting = { recipes = crafting_recipes,    address = "miau.crafting",    build = buildOrdered,   ordered = true  },
+    pressing = { recipes = pressing_recipes,    address = "miau.pressing",    build = buildUnordered, ordered = false },
+    mixing   = { recipes = mixing_heat_recipes, address = "miau.mixing.heat", build = buildUnordered, ordered = false },
+}
+
+---------------------------------------------------------------------
+-- STOCK OBJETIVO
+---------------------------------------------------------------------
+local limits = {
+    ["minecraft:stone_sword"] = { min = 1,  target = 1,  output = 1 },
+    ["create:fluid_pipe"]     = { min = 64, target = 64, output = 4 },
+    ["create:copper_sheet"]   = { min = 64, target = 64, output = 1 },
+    ["create:brass_ingot"]    = { min = 64, target = 64, output = 2 },
+}
+
+---------------------------------------------------------------------
+-- VALIDACIÓN E ÍNDICE (ítem -> procesador)
+---------------------------------------------------------------------
+local registry = {}
+
+for procName, proc in pairs(processors) do
+    for item, recipe in pairs(proc.recipes) do
+        assert(not registry[item], "Receta duplicada en varios tipos: " .. item)
+
+        if proc.ordered then
+            for slot, name in pairs(recipe) do
+                assert(type(slot) == "number" and slot >= 1 and slot <= GRID_SLOTS,
+                    ("Slot inválido %s en %s"):format(tostring(slot), item))
+                assert(type(name) == "string", "Ingrediente inválido en " .. item)
+            end
+        else
+            local n = 0
+            for name, count in pairs(recipe) do
+                assert(type(count) == "number" and count > 0,
+                    ("Cantidad inválida de %s en %s"):format(name, item))
+                n = n + 1
+            end
+            assert(n > 0 and n <= GRID_SLOTS, "Número de ingredientes inválido en " .. item)
+        end
+
+        registry[item] = proc
+    end
+end
+
+for item in pairs(limits) do
+    assert(registry[item], "Falta receta para: " .. item)
+end
+
+---------------------------------------------------------------------
+-- LÓGICA
+---------------------------------------------------------------------
+local pending = {}
 
 local function now()
     return os.epoch("utc") / 1000
 end
 
-local function craft(item, times)
-    local recipe = crafts[item]
-    local ingredients = {}
+local function request(item, times)
+    local proc = registry[item]
+    local ingredients = proc.build(proc.recipes[item])
 
-    for i = 1, GRID_SLOTS do
-        ingredients[i] = { name = recipe[i] or FILLER, count = 1 }
-    end
-
-    redstone_requester.setRequest(times, table.unpack(ingredients, 1, GRID_SLOTS))
+    redstone_requester.setAddress(proc.address)
+    redstone_requester.setRequest(times, table.unpack(ingredients, 1, #ingredients))
     return redstone_requester.request()
 end
 
@@ -72,7 +152,6 @@ local function checkStock()
         local current = stock[item] or 0
         local p = pending[item]
 
-        -- Limpiar pedido pendiente si ya se cumplió o expiró
         if p and (current >= p.expected or t - p.time >= PENDING_TIMEOUT) then
             pending[item] = nil
             p = nil
@@ -83,9 +162,10 @@ local function checkStock()
             local times = math.min(math.ceil(missing / cfg.output), MAX_BATCH)
 
             if times > 0 then
-                print(("%s: %d/%d -> pidiendo x%d"):format(item, current, cfg.target, times))
+                print(("[%s] %s: %d/%d -> x%d"):format(
+                    registry[item].address, item, current, cfg.target, times))
 
-                local ok = craft(item, times)
+                local ok = request(item, times)
                 if ok ~= false then
                     pending[item] = { expected = current + times * cfg.output, time = t }
                 else
