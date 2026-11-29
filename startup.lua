@@ -30,6 +30,16 @@ local crafting_recipes = {
         [4] = "create:copper_sheet",
         [5] = "minecraft:copper_ingot",
         [6] = "create:copper_sheet"
+    },
+    ["create:brass_nugget"] = {
+        "create:brass_ingot",
+    },
+    ["create_iron_vaults:vault_upgrade_base"] = {
+        [2] = "create:brass_nugget",
+        [4] = "create:brass_nugget",
+        [5] = "create:andesite_alloy",
+        [6] = "create:brass_nugget",
+        [8] = "create:brass_nugget",
     }
 }
 
