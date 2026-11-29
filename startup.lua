@@ -44,8 +44,8 @@ local crafting_recipes = {
     ["minecraft:coarse_dirt"] = {
         [1] = "minecraft:dirt",
         [2] = "minecraft:gravel",
-        [4] = "minecraft:dirt",
-        [5] = "minecraft:gravel",
+        [4] = "minecraft:gravel",
+        [5] = "minecraft:dirt",
     },
 }
 
