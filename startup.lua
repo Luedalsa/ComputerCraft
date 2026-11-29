@@ -40,7 +40,13 @@ local crafting_recipes = {
         [5] = "create:andesite_alloy",
         [6] = "create:brass_nugget",
         [8] = "create:brass_nugget",
-    }
+    },
+    ["minecraft:coarse_dirt"] = {
+        [1] = "minecraft:dirt",
+        [2] = "minecraft:gravel",
+        [4] = "minecraft:dirt",
+        [5] = "minecraft:gravel",
+    },
 }
 
 local pressing_recipes = {
@@ -95,6 +101,7 @@ local limits = {
     ["create:brass_ingot"]    = { min = 64, target = 64, output = 2 },
     ["create_iron_vaults:vault_upgrade_base"]    = { min = 64, target = 64, output = 2 },
     ["create:brass_nugget"]   = { min = 64, target = 64, output = 9 },
+    ["minecraft:coarse_dirt"] = { min = 4, target = 4, output = 4 },
 }
 
 ---------------------------------------------------------------------
