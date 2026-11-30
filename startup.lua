@@ -42,6 +42,17 @@ local crafting_recipes = {
         [6] = "create:brass_nugget",
         [8] = "create:brass_nugget",
     },
+    ["create_iron_vaults:iron_vault_upgrade"] = {
+        [1] = "minecraft:iron_ingot",
+        [2] = "minecraft:iron_block",
+        [3] = "minecraft:iron_ingot",
+        [4] = "minecraft:iron_ingot",
+        [5] = "create_iron_vaults:vault_upgrade_base",
+        [6] = "minecraft:iron_ingot",
+        [7] = "minecraft:iron_ingot",
+        [8] = "minecraft:iron_block",
+        [9] = "minecraft:iron_ingot",
+    },
     ["minecraft:coarse_dirt"] = {
         [1] = "minecraft:dirt",
         [2] = "minecraft:gravel",
@@ -123,6 +134,7 @@ local limits = {
     ["minecraft:coarse_dirt"] = { min = 4, target = 4, output = 4 },
     ["minecraft:stone_hoe"]   = { min = 1, target = 1, output = 1 },
     ["create:brass_hand"]     = { min = 1, target = 1, output = 1 },
+    ["create_iron_vaults:iron_vault_upgrade"]   = { min = 1, target = 1, output = 1 },
 }
 
 ---------------------------------------------------------------------
