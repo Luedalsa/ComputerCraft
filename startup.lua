@@ -53,6 +53,13 @@ local crafting_recipes = {
         [5] = "minecraft:stick",
         [8] = "minecraft:stick",
     },
+    ["create:brass_hand"] = {
+        [2] = "create:andesite_alloy",
+        [4] = "create:brass_sheet",
+        [5] = "create:brass_sheet",
+        [6] = "create:brass_sheet",
+        [8] = "create:brass_sheet",
+    },
 }
 
 local pressing_recipes = {
@@ -108,7 +115,8 @@ local limits = {
     ["create_iron_vaults:vault_upgrade_base"]    = { min = 64, target = 64, output = 2 },
     ["create:brass_nugget"]   = { min = 64, target = 64, output = 9 },
     ["minecraft:coarse_dirt"] = { min = 4, target = 4, output = 4 },
-    ["minecraft:stone_hoe"]   = { min = 1,  target = 1,  output = 1 },
+    ["minecraft:stone_hoe"]   = { min = 1, target = 1, output = 1 },
+    ["create:brass_hand"]     = { min = 1, target = 1, output = 1 },
 }
 
 ---------------------------------------------------------------------
