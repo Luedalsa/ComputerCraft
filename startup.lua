@@ -47,6 +47,12 @@ local crafting_recipes = {
         [4] = "minecraft:gravel",
         [5] = "minecraft:dirt",
     },
+    ["minecraft:stone_hoe"] = {
+        [1] = "minecraft:cobblestone",
+        [2] = "minecraft:cobblestone",
+        [5] = "minecraft:stick",
+        [8] = "minecraft:stick",
+    },
 }
 
 local pressing_recipes = {
@@ -102,6 +108,7 @@ local limits = {
     ["create_iron_vaults:vault_upgrade_base"]    = { min = 64, target = 64, output = 2 },
     ["create:brass_nugget"]   = { min = 64, target = 64, output = 9 },
     ["minecraft:coarse_dirt"] = { min = 4, target = 4, output = 4 },
+    ["minecraft:stone_hoe"]   = { min = 1,  target = 1,  output = 1 },
 }
 
 ---------------------------------------------------------------------
