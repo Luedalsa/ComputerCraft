@@ -14,6 +14,7 @@ local FILLER = "minecraft:calcite"
 local CHECK_INTERVAL = 10
 local PENDING_TIMEOUT = 300
 local MAX_BATCH = 16
+local MAX_STACK = 64 -- máximo de items por slot del paquete
 
 ---------------------------------------------------------------------
 -- RECETAS
@@ -81,7 +82,12 @@ local mixing_heat_recipes = {
 local function buildOrdered(recipe)
     local ingredients = {}
     for i = 1, GRID_SLOTS do
-        ingredients[i] = { name = recipe[i] or FILLER, count = 1 }
+        if recipe[i] then
+            ingredients[i] = { name = recipe[i], count = 1 }
+        else
+            -- El relleno nunca se multiplica
+            ingredients[i] = { name = FILLER, count = 1, filler = true }
+        end
     end
     return ingredients
 end
@@ -161,12 +167,42 @@ local function now()
     return os.epoch("utc") / 1000
 end
 
+local function getBaseIngredients(item)
+    local proc = registry[item]
+    return proc.build(proc.recipes[item])
+end
+
+-- Multiplica los ingredientes reales; el relleno conserva su cantidad
+local function scaleIngredients(ingredients, times)
+    local scaled = {}
+    for i, ing in ipairs(ingredients) do
+        scaled[i] = {
+            name = ing.name,
+            count = ing.filler and ing.count or ing.count * times,
+            filler = ing.filler,
+        }
+    end
+    return scaled
+end
+
+-- Máximo de operaciones por paquete sin pasar de un stack por slot (el relleno no cuenta)
+local function maxTimesPerPackage(ingredients)
+    local maxTimes = MAX_BATCH
+    for _, ing in ipairs(ingredients) do
+        if not ing.filler then
+            maxTimes = math.min(maxTimes, math.floor(MAX_STACK / ing.count))
+        end
+    end
+    return math.max(maxTimes, 1)
+end
+
+-- Envía UN solo paquete con los inputs ya multiplicados
 local function request(item, times)
     local proc = registry[item]
-    local ingredients = proc.build(proc.recipes[item])
+    local ingredients = scaleIngredients(getBaseIngredients(item), times)
 
     redstone_requester.setAddress(proc.address)
-    redstone_requester.setRequest(times, table.unpack(ingredients, 1, #ingredients))
+    redstone_requester.setRequest(1, table.unpack(ingredients, 1, #ingredients))
     return redstone_requester.request()
 end
 
@@ -193,11 +229,13 @@ local function checkStock()
 
         if not p and current < cfg.min then
             local missing = cfg.target - current
-            local times = math.min(math.ceil(missing / cfg.output), MAX_BATCH)
+            local needed = math.ceil(missing / cfg.output)
+            local times = math.min(needed, maxTimesPerPackage(getBaseIngredients(item)))
 
             if times > 0 then
-                print(("[%s] %s: %d/%d -> x%d"):format(
-                    registry[item].address, item, current, cfg.target, times))
+                print(("[%s] %s: %d/%d -> paquete x%d (+%d)"):format(
+                    registry[item].address, item, current, cfg.target,
+                    times, times * cfg.output))
 
                 local ok = request(item, times)
                 if ok ~= false then
