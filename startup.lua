@@ -220,19 +220,20 @@ end
 
 local DEBUG = true
 
--- Envía UN solo paquete con los inputs ya multiplicados (9 tablas, sin contador)
+-- Envía UN solo paquete con los inputs ya multiplicados (sin contador)
 local function request(item, times)
     local proc = registry[item]
     local scaled = scaleIngredients(getBaseIngredients(item), times)
 
-    -- Tablas limpias {name, count}, sin el campo "filler"
+    -- Tablas limpias {name, count}, sin el campo "filler".
+    -- Crafting siempre tiene 9; pressing/mixing solo los que tengan.
     local stacks = {}
-    for i = 1, GRID_SLOTS do
+    for i = 1, #scaled do
         stacks[i] = { name = scaled[i].name, count = scaled[i].count }
     end
 
     redstone_requester.setAddress(proc.address)
-    redstone_requester.setRequest(table.unpack(stacks, 1, GRID_SLOTS))
+    redstone_requester.setRequest(table.unpack(stacks, 1, #stacks))
     return redstone_requester.request()
 end
 
