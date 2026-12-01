@@ -126,7 +126,7 @@ local smelting_recipes = {
 }
 
 local crushing_recipes    = {
-    ["minecraft:netherite_scrap"] = { ["minecraft:nether_bricks"] = 1 }
+    ["minecraft:netherite_scrap"] = { ["minecraft:nether_bricks"] = 100 }
 }
 
 ---------------------------------------------------------------------
@@ -189,7 +189,7 @@ local limits = {
     ["minecraft:comparator"]  = { min = 4, target = 4, output = 1 },
     ["minecraft:nether_brick"]= { min = 64, target = 64, output = 1 },
     ["minecraft:nether_bricks"]= { min = 64, target = 64, output = 1 },
-    ["minecraft:netherite_scrap"]= { min = 8, target = 8, output = 0.01 },
+    ["minecraft:netherite_scrap"]= { min = 8, target = 8, output = 1 },
 }
 
 ---------------------------------------------------------------------
