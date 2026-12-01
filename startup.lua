@@ -189,6 +189,7 @@ local limits = {
     ["minecraft:comparator"]  = { min = 4, target = 4, output = 1 },
     ["minecraft:nether_brick"]= { min = 64, target = 64, output = 1 },
     ["minecraft:nether_bricks"]= { min = 64, target = 64, output = 1 },
+    ["minecraft:netherite_scrap"]= { min = 8, target = 8, output = 0.01 },
 }
 
 ---------------------------------------------------------------------
