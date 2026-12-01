@@ -17,7 +17,7 @@ local GRID_SLOTS = 9
 local FILLER = "minecraft:calcite"
 local CHECK_INTERVAL = 10
 local PENDING_TIMEOUT = 300
-local MAX_BATCH = 16
+local MAX_BATCH = 64
 local MAX_STACK = 64 -- máximo de items por slot del paquete
 local DEBUG = true   -- avisa cuando falta un ingrediente
 
