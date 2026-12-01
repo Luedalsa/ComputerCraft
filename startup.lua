@@ -151,12 +151,12 @@ local processors = {
     crafting = { recipes = crafting_recipes,    address = "miau.crafting",    build = buildOrdered,   ordered = true  },
     pressing = { recipes = pressing_recipes,    address = "miau.pressing",    build = buildUnordered, ordered = false },
     mixing   = { recipes = mixing_heat_recipes, address = "miau.mixing.heat", build = buildUnordered, ordered = false },
-    seething = { recipes = seething_recipes,    address = "bulk.seething",    build = buildUnordered, ordered = false },
-    sanding  = { recipes = sanding_recipes,     address = "bulk.sanding",     build = buildUnordered, ordered = false },
-    washing  = { recipes = washing_recipes,     address = "bulk.washing",     build = buildUnordered, ordered = false },
-    haunting = { recipes = haunting_recipes,    address = "bulk.haunting",    build = buildUnordered, ordered = false },
-    smoking  = { recipes = smoking_recipes,     address = "bulk.smoking",     build = buildUnordered, ordered = false },
-    smelting = { recipes = smelting_recipes,    address = "bulk.smelting",    build = buildUnordered, ordered = false },
+    seething = { recipes = seething_recipes,    address = "miau.bulk.seething",    build = buildUnordered, ordered = false },
+    sanding  = { recipes = sanding_recipes,     address = "miau.bulk.sanding",     build = buildUnordered, ordered = false },
+    washing  = { recipes = washing_recipes,     address = "miau.bulk.washing",     build = buildUnordered, ordered = false },
+    haunting = { recipes = haunting_recipes,    address = "miau.bulk.haunting",    build = buildUnordered, ordered = false },
+    smoking  = { recipes = smoking_recipes,     address = "miau.bulk.smoking",     build = buildUnordered, ordered = false },
+    smelting = { recipes = smelting_recipes,    address = "miau.bulk.smelting",    build = buildUnordered, ordered = false },
 }
 
 ---------------------------------------------------------------------
