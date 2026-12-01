@@ -105,6 +105,16 @@ local mixing_heat_recipes = {
     }
 }
 
+-- Procesadores en bulk (NO ORDENADOS: [item_resultado] = { [ingrediente] = cantidad })
+local seething_recipes = {}
+local sanding_recipes  = {}
+local washing_recipes  = {}
+local haunting_recipes = {}
+local smoking_recipes  = {}
+local smelting_recipes = {
+    ["minecraft:nether_brick"] = { ["minecraft:netherrack"] = 1 }
+}
+
 ---------------------------------------------------------------------
 -- PROCESADORES
 ---------------------------------------------------------------------
@@ -137,6 +147,12 @@ local processors = {
     crafting = { recipes = crafting_recipes,    address = "miau.crafting",    build = buildOrdered,   ordered = true  },
     pressing = { recipes = pressing_recipes,    address = "miau.pressing",    build = buildUnordered, ordered = false },
     mixing   = { recipes = mixing_heat_recipes, address = "miau.mixing.heat", build = buildUnordered, ordered = false },
+    seething = { recipes = seething_recipes,    address = "bulk.seething",    build = buildUnordered, ordered = false },
+    sanding  = { recipes = sanding_recipes,     address = "bulk.sanding",     build = buildUnordered, ordered = false },
+    washing  = { recipes = washing_recipes,     address = "bulk.washing",     build = buildUnordered, ordered = false },
+    haunting = { recipes = haunting_recipes,    address = "bulk.haunting",    build = buildUnordered, ordered = false },
+    smoking  = { recipes = smoking_recipes,     address = "bulk.smoking",     build = buildUnordered, ordered = false },
+    smelting = { recipes = smelting_recipes,    address = "bulk.smelting",    build = buildUnordered, ordered = false },
 }
 
 ---------------------------------------------------------------------
@@ -156,6 +172,7 @@ local limits = {
     ["create:brass_sheet"]    = { min = 4, target = 4, output = 1 },
     ["create:deployer"]       = { min = 1, target = 1, output = 1 },
     ["minecraft:comparator"]  = { min = 4, target = 4, output = 1 },
+    ["minecraft:nether_brick"]= { min = 64, target = 64, output = 1 },
 }
 
 ---------------------------------------------------------------------
