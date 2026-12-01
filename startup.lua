@@ -15,6 +15,7 @@ local CHECK_INTERVAL = 10
 local PENDING_TIMEOUT = 300
 local MAX_BATCH = 16
 local MAX_STACK = 64 -- máximo de items por slot del paquete
+local DEBUG = true   -- avisa cuando falta un ingrediente
 
 ---------------------------------------------------------------------
 -- RECETAS
@@ -184,6 +185,7 @@ end
 -- LÓGICA
 ---------------------------------------------------------------------
 local pending = {}
+local warned = {} -- evita repetir el aviso de "faltan ingredientes" cada ciclo
 
 local function now()
     return os.epoch("utc") / 1000
@@ -218,7 +220,29 @@ local function maxTimesPerPackage(ingredients)
     return math.max(maxTimes, 1)
 end
 
-local DEBUG = true
+-- Cantidad total por operación de cada ingrediente real.
+-- Suma los slots repetidos (ej. 4 slots de brass_sheet = 4 por operación).
+local function ingredientDemand(ingredients)
+    local demand = {}
+    for _, ing in ipairs(ingredients) do
+        if not ing.filler then
+            demand[ing.name] = (demand[ing.name] or 0) + ing.count
+        end
+    end
+    return demand
+end
+
+-- Operaciones que permite el stock disponible y el ingrediente que limita
+local function maxTimesByStock(ingredients, stock)
+    local maxTimes, limiting = math.huge, nil
+    for name, perOp in pairs(ingredientDemand(ingredients)) do
+        local possible = math.floor((stock[name] or 0) / perOp)
+        if possible < maxTimes then
+            maxTimes, limiting = possible, name
+        end
+    end
+    return maxTimes, limiting
+end
 
 -- Envía UN solo paquete con los inputs ya multiplicados (sin contador)
 local function request(item, times)
@@ -259,11 +283,14 @@ local function checkStock()
         end
 
         if not p and current < cfg.min then
+            local base = getBaseIngredients(item)
             local missing = cfg.target - current
             local needed = math.ceil(missing / cfg.output)
-            local times = math.min(needed, maxTimesPerPackage(getBaseIngredients(item)))
+            local byStock, limiting = maxTimesByStock(base, stock)
+            local times = math.min(needed, maxTimesPerPackage(base), byStock)
 
             if times > 0 then
+                warned[item] = nil
                 print(("[%s] %s: %d/%d -> paquete x%d (+%d)"):format(
                     registry[item].address, item, current, cfg.target,
                     times, times * cfg.output))
@@ -274,6 +301,9 @@ local function checkStock()
                 else
                     print("Fallo al solicitar " .. item)
                 end
+            elseif DEBUG and not warned[item] then
+                warned[item] = true
+                print(("%s: faltan ingredientes (%s)"):format(item, tostring(limiting)))
             end
         end
     end
