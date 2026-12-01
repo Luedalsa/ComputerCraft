@@ -3,8 +3,12 @@ local periph = require("peripherals")
 periph.register("stock_ticker", "right")
 periph.register("redstone_requester", "left")
 
-local stock_ticker = periph.get("stock_ticker")
-local redstone_requester = periph.get("redstone_requester")
+local stock_ticker = assert(periph.get("stock_ticker"), "stock_ticker no esta conectado")
+local redstone_requester = assert(periph.get("redstone_requester"), "redstone_requester no esta conectado")
+
+-- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
+local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")
+local epoch = assert(rawget(os, "epoch"), "os.epoch no disponible")
 
 redstone_requester.setConfiguration("strict")
 
@@ -180,7 +184,7 @@ local limits = {
 ---------------------------------------------------------------------
 local registry = {}
 
-for procName, proc in pairs(processors) do
+for _, proc in pairs(processors) do
     for item, recipe in pairs(proc.recipes) do
         assert(not registry[item], "Receta duplicada en varios tipos: " .. item)
 
@@ -215,7 +219,7 @@ local pending = {}
 local warned = {} -- evita repetir el aviso de "faltan ingredientes" cada ciclo
 
 local function now()
-    return os.epoch("utc") / 1000
+    return epoch("utc") / 1000
 end
 
 local function getBaseIngredients(item)
