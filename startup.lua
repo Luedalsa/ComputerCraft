@@ -77,6 +77,9 @@ local crafting_recipes = {
 local pressing_recipes = {
     ["create:copper_sheet"] = {
         ["minecraft:copper_ingot"] = 1
+    },
+    ["create:brass_sheet"] = {
+        ["minecraft:brass_ingot"] = 1
     }
 }
 
@@ -135,6 +138,7 @@ local limits = {
     ["minecraft:stone_hoe"]   = { min = 1, target = 1, output = 1 },
     ["create:brass_hand"]     = { min = 1, target = 1, output = 1 },
     ["create_iron_vaults:iron_vault_upgrade"]   = { min = 1, target = 1, output = 1 },
+    ["create:brass_sheet"]     = { min = 4, target = 4, output = 1 },
 }
 
 ---------------------------------------------------------------------
