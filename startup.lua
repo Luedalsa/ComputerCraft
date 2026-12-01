@@ -78,6 +78,15 @@ local crafting_recipes = {
         [5] = "create:andesite_casing",
         [8] = "create:brass_hand",
     },
+    ["minecraft:comparator"] = {
+        [2] = "minecraft:redstone_torch",
+        [4] = "minecraft:redstone_torch",
+        [5] = "minecraft:quartz",
+        [6] = "minecraft:redstone_torch",
+        [7] = "minecraft:stone",
+        [8] = "minecraft:stone",
+        [9] = "minecraft:stone",
+    },
 }
 
 local pressing_recipes = {
@@ -146,6 +155,7 @@ local limits = {
     ["create_iron_vaults:iron_vault_upgrade"]   = { min = 1, target = 1, output = 1 },
     ["create:brass_sheet"]    = { min = 4, target = 4, output = 1 },
     ["create:deployer"]       = { min = 1, target = 1, output = 1 },
+    ["minecraft:comparator"]  = { min = 4, target = 4, output = 1 },
 }
 
 ---------------------------------------------------------------------
