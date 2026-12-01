@@ -125,6 +125,10 @@ local smelting_recipes = {
     ["minecraft:nether_brick"] = { ["minecraft:netherrack"] = 1 }
 }
 
+local crushing_recipes    = {
+    ["minecraft:netherite_scrap"] = { ["minecraft:nether_bricks"] = 1 }
+}
+
 ---------------------------------------------------------------------
 -- PROCESADORES
 ---------------------------------------------------------------------
@@ -163,6 +167,7 @@ local processors = {
     haunting = { recipes = haunting_recipes,    address = "miau.bulk.haunting",    build = buildUnordered, ordered = false },
     smoking  = { recipes = smoking_recipes,     address = "miau.bulk.smoking",     build = buildUnordered, ordered = false },
     smelting = { recipes = smelting_recipes,    address = "miau.bulk.smelting",    build = buildUnordered, ordered = false },
+    crushing = { recipes = crushing_recipes,    address = "miau.crushing",    build = buildUnordered, ordered = false },
 }
 
 ---------------------------------------------------------------------
