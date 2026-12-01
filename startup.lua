@@ -72,6 +72,11 @@ local crafting_recipes = {
         [6] = "create:brass_sheet",
         [8] = "create:brass_sheet",
     },
+    ["create:deployer"] = {
+        [2] = "create:electron_tube",
+        [5] = "create:andesite_casing",
+        [8] = "create:brass_hand",
+    },
 }
 
 local pressing_recipes = {
@@ -212,13 +217,21 @@ local function maxTimesPerPackage(ingredients)
     return math.max(maxTimes, 1)
 end
 
--- Envía UN solo paquete con los inputs ya multiplicados
+local DEBUG = true
+
 local function request(item, times)
     local proc = registry[item]
     local ingredients = scaleIngredients(getBaseIngredients(item), times)
 
+    if DEBUG then
+        print(("%s -> %d slots"):format(item, #ingredients))
+        for i = 1, #ingredients do
+            print(("  [%d] %s x%d"):format(i, ingredients[i].name, ingredients[i].count))
+        end
+    end
+
     redstone_requester.setAddress(proc.address)
-    redstone_requester.setRequest(1, table.unpack(ingredients, 1, #ingredients))
+    redstone_requester.configureCraft(table.unpack(ingredients, 1, GRID_SLOTS))
     return redstone_requester.request()
 end
 
