@@ -231,7 +231,7 @@ local function request(item, times)
     end
 
     redstone_requester.setAddress(proc.address)
-    redstone_requester.configureCraft(table.unpack(ingredients, 1, GRID_SLOTS))
+    redstone_requester.setRequest(1, table.unpack(ingredients, 1, #ingredients))
     return redstone_requester.request()
 end
 
