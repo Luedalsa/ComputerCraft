@@ -219,19 +219,19 @@ end
 
 local DEBUG = true
 
+-- Envía UN solo paquete con los inputs ya multiplicados (9 tablas, sin contador)
 local function request(item, times)
     local proc = registry[item]
-    local ingredients = scaleIngredients(getBaseIngredients(item), times)
+    local scaled = scaleIngredients(getBaseIngredients(item), times)
 
-    if DEBUG then
-        print(("%s -> %d slots"):format(item, #ingredients))
-        for i = 1, #ingredients do
-            print(("  [%d] %s x%d"):format(i, ingredients[i].name, ingredients[i].count))
-        end
+    -- Tablas limpias {name, count}, sin el campo "filler"
+    local stacks = {}
+    for i = 1, GRID_SLOTS do
+        stacks[i] = { name = scaled[i].name, count = scaled[i].count }
     end
 
     redstone_requester.setAddress(proc.address)
-    redstone_requester.setRequest(1, table.unpack(ingredients, 1, #ingredients))
+    redstone_requester.setRequest(table.unpack(stacks, 1, GRID_SLOTS))
     return redstone_requester.request()
 end
 
