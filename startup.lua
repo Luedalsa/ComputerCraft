@@ -79,7 +79,7 @@ local pressing_recipes = {
         ["minecraft:copper_ingot"] = 1
     },
     ["create:brass_sheet"] = {
-        ["minecraft:brass_ingot"] = 1
+        ["create:brass_ingot"] = 1
     }
 }
 
