@@ -91,6 +91,12 @@ local crafting_recipes = {
         [8] = "minecraft:stone",
         [9] = "minecraft:stone",
     },
+    ["minecraft:nether_bricks"] = {
+        [1] = "minecraft:nether_brick",
+        [2] = "minecraft:nether_brick",
+        [4] = "minecraft:nether_brick",
+        [5] = "minecraft:nether_brick",
+    },
 }
 
 local pressing_recipes = {
@@ -177,6 +183,7 @@ local limits = {
     ["create:deployer"]       = { min = 1, target = 1, output = 1 },
     ["minecraft:comparator"]  = { min = 4, target = 4, output = 1 },
     ["minecraft:nether_brick"]= { min = 64, target = 64, output = 1 },
+    ["minecraft:nether_bricks"]= { min = 64, target = 64, output = 1 },
 }
 
 ---------------------------------------------------------------------
