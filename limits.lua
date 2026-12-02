@@ -1,0 +1,26 @@
+-- limits.lua
+-- Datos puros: stock objetivo por item.
+--   min    = por debajo de este valor se dispara un pedido
+--   target = cantidad a la que se quiere llegar
+--   output = items que produce una operacion de la receta
+
+return {
+    ["minecraft:stone_sword"] = { min = 1,  target = 1,  output = 1 },
+    ["create:fluid_pipe"]     = { min = 64, target = 64, output = 4 },
+    ["create:copper_sheet"]   = { min = 64, target = 64, output = 1 },
+    ["create:brass_ingot"]    = { min = 64, target = 64, output = 2 },
+    ["create_iron_vaults:vault_upgrade_base"]  = { min = 64, target = 64, output = 2 },
+    ["create:brass_nugget"]   = { min = 64, target = 64, output = 9 },
+    ["minecraft:coarse_dirt"] = { min = 64, target = 64, output = 4 },
+    ["minecraft:stone_hoe"]   = { min = 1,  target = 1,  output = 1 },
+    ["create:brass_hand"]     = { min = 1,  target = 1,  output = 1 },
+    ["create_iron_vaults:iron_vault_upgrade"]  = { min = 1, target = 1, output = 1 },
+    ["create:brass_sheet"]    = { min = 4,  target = 4,  output = 1 },
+    ["create:deployer"]       = { min = 1,  target = 1,  output = 1 },
+    ["minecraft:comparator"]  = { min = 4,  target = 4,  output = 1 },
+    ["minecraft:nether_brick"]  = { min = 64,  target = 64,  output = 1 },
+    ["minecraft:nether_bricks"] = { min = 128, target = 128, output = 1 },
+    ["minecraft:netherite_scrap"] = { min = 8, target = 8, output = 1 },
+    ["minecraft:netherite_ingot"]             = { min = 4, target = 4, output = 1 },
+    ["minecraft:charcoal"]    = { min = 128, target = 128, output = 1 },
+}
