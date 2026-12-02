@@ -97,6 +97,16 @@ local crafting_recipes = {
         [4] = "minecraft:nether_brick",
         [5] = "minecraft:nether_brick",
     },
+    ["minecraft:netherite_ingot"] = {
+        [1] = "minecraft:netherite_scrap",
+        [2] = "minecraft:netherite_scrap",
+        [3] = "minecraft:netherite_scrap",
+        [4] = "minecraft:netherite_scrap",
+        [5] = "minecraft:gold_ingot",
+        [6] = "minecraft:gold_ingot",
+        [7] = "minecraft:gold_ingot",
+        [8] = "minecraft:gold_ingot",
+    },
 }
 
 local pressing_recipes = {
@@ -190,6 +200,7 @@ local limits = {
     ["minecraft:nether_brick"]= { min = 64, target = 64, output = 1 },
     ["minecraft:nether_bricks"]= { min = 128, target = 128, output = 1 },
     ["minecraft:netherite_scrap"]= { min = 8, target = 8, output = 1 },
+    ["minecraft:netherite_ingot"]= { min = 4, target = 4, output = 1 },
 }
 
 ---------------------------------------------------------------------
