@@ -22,5 +22,5 @@ return {
     ["minecraft:nether_bricks"] = { min = 128, target = 128, output = 1 },
     ["minecraft:netherite_scrap"] = { min = 8, target = 8, output = 1 },
     ["minecraft:netherite_ingot"]             = { min = 4, target = 4, output = 1 },
-    ["minecraft:charcoal"]    = { min = 256, target = 256, output = 1 },
+    ["minecraft:charcoal"]    = { min = 64*9, target = 64*9, output = 1 },
 }
