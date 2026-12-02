@@ -18,6 +18,7 @@ local ingredients = require("ingredients")
 local inventory = require("inventory")
 
 local PENDING_TIMEOUT = config.PENDING_TIMEOUT
+local GRID_SLOTS = config.GRID_SLOTS
 local DEBUG = config.DEBUG
 
 local M = {}
@@ -31,6 +32,7 @@ function M.new(deps)
     local warned = {} -- evita repetir el aviso de "faltan ingredientes" cada ciclo
 
     local function check()
+        -- Lee el stock y aprende los maxCount antes de calcular paquetes
         local stock = inventory.read(stock_ticker)
         local t = now()
 
@@ -48,7 +50,8 @@ function M.new(deps)
                 local missing = cfg.target - current
                 local needed = math.ceil(missing / cfg.output)
                 local byStock, limiting = ingredients.maxTimesByStock(base, stock)
-                local times = math.min(needed, ingredients.maxTimesPerPackage(base), byStock)
+                local perPackage = ingredients.maxTimesPerPackage(item, base)
+                local times = math.min(needed, perPackage, byStock)
 
                 if times > 0 then
                     warned[item] = nil
@@ -64,7 +67,11 @@ function M.new(deps)
                     end
                 elseif DEBUG and not warned[item] then
                     warned[item] = true
-                    print(("%s: faltan ingredientes (%s)"):format(item, tostring(limiting)))
+                    if perPackage == 0 then
+                        print(("%s: una operacion no cabe en %d slots"):format(item, GRID_SLOTS))
+                    else
+                        print(("%s: faltan ingredientes (%s)"):format(item, tostring(limiting)))
+                    end
                 end
             end
         end
