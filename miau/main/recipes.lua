@@ -1,109 +1,31 @@
 -- recipes.lua
--- Datos puros: todas las recetas, agrupadas por tipo de procesador.
+-- GENERADO por tools/gen-catalog.mjs a partir de tools/want.json. No editar a mano:
+-- los cambios se pierden al regenerar. Edita want.json y ejecuta: node tools/gen-catalog.mjs
 --   crafting: ORDENADAS    -> [slot] = item (los vacios se llenan con relleno)
 --   resto:    NO ORDENADAS -> [item_resultado] = { [ingrediente] = cantidad por operacion }
 
 local crafting = {
-    ["minecraft:stone_sword"] = {
-        [2] = "minecraft:cobblestone",
-        [5] = "minecraft:cobblestone",
-        [8] = "minecraft:stick"
-    },
-    ["create:fluid_pipe"] = {
-        [4] = "create:copper_sheet",
-        [5] = "minecraft:copper_ingot",
-        [6] = "create:copper_sheet"
-    },
-    ["create:brass_nugget"] = {
-        [1] = "create:brass_ingot",
-    },
-    ["create_iron_vaults:vault_upgrade_base"] = {
-        [2] = "create:brass_nugget",
-        [4] = "create:brass_nugget",
-        [5] = "create:andesite_alloy",
-        [6] = "create:brass_nugget",
-        [8] = "create:brass_nugget",
-    },
-    ["create_iron_vaults:iron_vault_upgrade"] = {
+    ["advancedperipherals:inventory_manager"] = { -- advancedperipherals:inventory_manager; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot
         [1] = "minecraft:iron_ingot",
-        [2] = "minecraft:iron_block",
+        [2] = "minecraft:chest",
         [3] = "minecraft:iron_ingot",
-        [4] = "minecraft:iron_ingot",
-        [5] = "create_iron_vaults:vault_upgrade_base",
-        [6] = "minecraft:iron_ingot",
+        [4] = "minecraft:chest",
+        [5] = "advancedperipherals:peripheral_casing",
+        [6] = "minecraft:chest",
         [7] = "minecraft:iron_ingot",
-        [8] = "minecraft:iron_block",
+        [8] = "minecraft:chest",
         [9] = "minecraft:iron_ingot",
     },
-    ["minecraft:coarse_dirt"] = {
-        [1] = "minecraft:dirt",
-        [2] = "minecraft:gravel",
-        [4] = "minecraft:gravel",
-        [5] = "minecraft:dirt",
-    },
-    ["minecraft:stone_hoe"] = {
-        [1] = "minecraft:cobblestone",
-        [2] = "minecraft:cobblestone",
-        [5] = "minecraft:stick",
-        [8] = "minecraft:stick",
-    },
-    ["create:brass_hand"] = {
-        [2] = "create:andesite_alloy",
-        [4] = "create:brass_sheet",
-        [5] = "create:brass_sheet",
-        [6] = "create:brass_sheet",
-        [8] = "create:brass_sheet",
-    },
-    ["create:deployer"] = {
-        [2] = "create:electron_tube",
-        [5] = "create:andesite_casing",
-        [8] = "create:brass_hand",
-    },
-    ["minecraft:comparator"] = {
-        [2] = "minecraft:redstone_torch",
-        [4] = "minecraft:redstone_torch",
-        [5] = "minecraft:quartz",
-        [6] = "minecraft:redstone_torch",
-        [7] = "minecraft:stone",
-        [8] = "minecraft:stone",
-        [9] = "minecraft:stone",
-    },
-    ["minecraft:nether_bricks"] = {
-        [1] = "minecraft:nether_brick",
-        [2] = "minecraft:nether_brick",
-        [4] = "minecraft:nether_brick",
-        [5] = "minecraft:nether_brick",
-    },
-    ["minecraft:netherite_ingot"] = {
-        [1] = "minecraft:netherite_scrap",
-        [2] = "minecraft:netherite_scrap",
-        [3] = "minecraft:netherite_scrap",
-        [4] = "minecraft:netherite_scrap",
-        [5] = "minecraft:gold_ingot",
-        [6] = "minecraft:gold_ingot",
-        [7] = "minecraft:gold_ingot",
-        [8] = "minecraft:gold_ingot",
-    },
-    ["minecraft:iron_bars"] = {
+    ["advancedperipherals:memory_card"] = { -- advancedperipherals:memory_card; #c:ingots/iron -> minecraft:iron_ingot; #c:glass_blocks/cheap -> minecraft:glass (18 candidatos); #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/gold -> minecraft:gold_ingot
         [1] = "minecraft:iron_ingot",
-        [2] = "minecraft:iron_ingot",
+        [2] = "minecraft:glass",
         [3] = "minecraft:iron_ingot",
         [4] = "minecraft:iron_ingot",
-        [5] = "minecraft:iron_ingot",
+        [5] = "minecraft:observer",
         [6] = "minecraft:iron_ingot",
+        [8] = "minecraft:gold_ingot",
     },
-    ["minecraft:redstone_block"] = {
-        [1] = "minecraft:redstone",
-        [2] = "minecraft:redstone",
-        [3] = "minecraft:redstone",
-        [4] = "minecraft:redstone",
-        [5] = "minecraft:redstone",
-        [6] = "minecraft:redstone",
-        [7] = "minecraft:redstone",
-        [8] = "minecraft:redstone",
-        [9] = "minecraft:redstone",
-    },
-    ["advancedperipherals:peripheral_casing"] = {
+    ["advancedperipherals:peripheral_casing"] = { -- advancedperipherals:peripheral_casing; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:storage_blocks/redstone -> minecraft:redstone_block; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot
         [1] = "minecraft:iron_ingot",
         [2] = "minecraft:iron_bars",
         [3] = "minecraft:iron_ingot",
@@ -114,7 +36,45 @@ local crafting = {
         [8] = "minecraft:iron_bars",
         [9] = "minecraft:iron_ingot",
     },
-    ["minecraft:chest"] = {
+    ["create_iron_vaults:iron_vault_upgrade"] = { -- create_iron_vaults:iron_vault_upgrade_direct
+        [1] = "minecraft:iron_ingot",
+        [2] = "minecraft:iron_block",
+        [3] = "minecraft:iron_ingot",
+        [4] = "minecraft:iron_ingot",
+        [5] = "create_iron_vaults:vault_upgrade_base",
+        [6] = "minecraft:iron_ingot",
+        [7] = "minecraft:iron_ingot",
+        [8] = "minecraft:iron_block",
+        [9] = "minecraft:iron_ingot",
+    },
+    ["create_iron_vaults:vault_upgrade_base"] = { -- create_iron_vaults:vault_upgrade_base
+        [2] = "create:brass_nugget",
+        [4] = "create:brass_nugget",
+        [5] = "create:andesite_alloy",
+        [6] = "create:brass_nugget",
+        [8] = "create:brass_nugget",
+    },
+    ["create:brass_hand"] = { -- create:crafting/kinetics/brass_hand; #c:plates/brass -> create:brass_sheet; #c:plates/brass -> create:brass_sheet; #c:plates/brass -> create:brass_sheet; #c:plates/brass -> create:brass_sheet
+        [2] = "create:andesite_alloy",
+        [4] = "create:brass_sheet",
+        [5] = "create:brass_sheet",
+        [6] = "create:brass_sheet",
+        [8] = "create:brass_sheet",
+    },
+    ["create:brass_nugget"] = { -- create:crafting/materials/brass_nugget_from_decompacting; #c:ingots/brass -> create:brass_ingot
+        [1] = "create:brass_ingot",
+    },
+    ["create:deployer"] = { -- create:crafting/kinetics/deployer
+        [2] = "create:electron_tube",
+        [5] = "create:andesite_casing",
+        [8] = "create:brass_hand",
+    },
+    ["create:fluid_pipe"] = { -- create:crafting/kinetics/fluid_pipe; #c:plates/copper -> create:copper_sheet; #c:ingots/copper -> minecraft:copper_ingot; #c:plates/copper -> create:copper_sheet
+        [4] = "create:copper_sheet",
+        [5] = "minecraft:copper_ingot",
+        [6] = "create:copper_sheet",
+    },
+    ["minecraft:chest"] = { -- minecraft:chest; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks
         [1] = "ars_nouveau:archwood_planks",
         [2] = "ars_nouveau:archwood_planks",
         [3] = "ars_nouveau:archwood_planks",
@@ -124,7 +84,46 @@ local crafting = {
         [8] = "ars_nouveau:archwood_planks",
         [9] = "ars_nouveau:archwood_planks",
     },
-    ["minecraft:observer"] = {
+    ["minecraft:coarse_dirt"] = { -- minecraft:coarse_dirt
+        [1] = "minecraft:dirt",
+        [2] = "minecraft:gravel",
+        [4] = "minecraft:gravel",
+        [5] = "minecraft:dirt",
+    },
+    ["minecraft:comparator"] = { -- minecraft:comparator
+        [2] = "minecraft:redstone_torch",
+        [4] = "minecraft:redstone_torch",
+        [5] = "minecraft:quartz",
+        [6] = "minecraft:redstone_torch",
+        [7] = "minecraft:stone",
+        [8] = "minecraft:stone",
+        [9] = "minecraft:stone",
+    },
+    ["minecraft:iron_bars"] = { -- minecraft:iron_bars; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot
+        [1] = "minecraft:iron_ingot",
+        [2] = "minecraft:iron_ingot",
+        [3] = "minecraft:iron_ingot",
+        [4] = "minecraft:iron_ingot",
+        [5] = "minecraft:iron_ingot",
+        [6] = "minecraft:iron_ingot",
+    },
+    ["minecraft:nether_bricks"] = { -- minecraft:nether_bricks
+        [1] = "minecraft:nether_brick",
+        [2] = "minecraft:nether_brick",
+        [4] = "minecraft:nether_brick",
+        [5] = "minecraft:nether_brick",
+    },
+    ["minecraft:netherite_ingot"] = { -- minecraft:netherite_ingot; #c:ingots/gold -> minecraft:gold_ingot; #c:ingots/gold -> minecraft:gold_ingot; #c:ingots/gold -> minecraft:gold_ingot; #c:ingots/gold -> minecraft:gold_ingot
+        [1] = "minecraft:netherite_scrap",
+        [2] = "minecraft:netherite_scrap",
+        [3] = "minecraft:netherite_scrap",
+        [4] = "minecraft:netherite_scrap",
+        [5] = "minecraft:gold_ingot",
+        [6] = "minecraft:gold_ingot",
+        [7] = "minecraft:gold_ingot",
+        [8] = "minecraft:gold_ingot",
+    },
+    ["minecraft:observer"] = { -- minecraft:observer; #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos); #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos); #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos); #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos); #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos); #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos)
         [1] = "minecraft:cobblestone",
         [2] = "minecraft:cobblestone",
         [3] = "minecraft:cobblestone",
@@ -135,73 +134,101 @@ local crafting = {
         [8] = "minecraft:cobblestone",
         [9] = "minecraft:cobblestone",
     },
-    ["advancedperipherals:memory_card"] = {
-        [1] = "minecraft:iron_ingot",
-        [2] = "minecraft:glass",
-        [3] = "minecraft:iron_ingot",
-        [4] = "minecraft:iron_ingot",
-        [5] = "minecraft:observer",
-        [6] = "minecraft:iron_ingot",
-        [8] = "minecraft:gold_ingot",
+    ["minecraft:redstone_block"] = { -- minecraft:redstone_block
+        [1] = "minecraft:redstone",
+        [2] = "minecraft:redstone",
+        [3] = "minecraft:redstone",
+        [4] = "minecraft:redstone",
+        [5] = "minecraft:redstone",
+        [6] = "minecraft:redstone",
+        [7] = "minecraft:redstone",
+        [8] = "minecraft:redstone",
+        [9] = "minecraft:redstone",
     },
-    ["advancedperipherals:inventory_manager"] = {
-        [1] = "minecraft:iron_ingot",
-        [2] = "minecraft:chest",
-        [3] = "minecraft:iron_ingot",
-        [4] = "minecraft:chest",
-        [5] = "advancedperipherals:peripheral_casing",
-        [6] = "minecraft:chest",
-        [7] = "minecraft:iron_ingot",
-        [8] = "minecraft:chest",
-        [9] = "minecraft:iron_ingot",
-    }
+    ["minecraft:stone_hoe"] = { -- minecraft:stone_hoe; #minecraft:stone_tool_materials -> minecraft:cobblestone (10 candidatos); #minecraft:stone_tool_materials -> minecraft:cobblestone (10 candidatos); #c:rods/wooden -> minecraft:stick (2 candidatos); #c:rods/wooden -> minecraft:stick (2 candidatos)
+        [1] = "minecraft:cobblestone",
+        [2] = "minecraft:cobblestone",
+        [5] = "minecraft:stick",
+        [8] = "minecraft:stick",
+    },
+    ["minecraft:stone_sword"] = { -- minecraft:stone_sword; #minecraft:stone_tool_materials -> minecraft:cobblestone (10 candidatos); #minecraft:stone_tool_materials -> minecraft:cobblestone (10 candidatos); #c:rods/wooden -> minecraft:stick (2 candidatos)
+        [2] = "minecraft:cobblestone",
+        [5] = "minecraft:cobblestone",
+        [8] = "minecraft:stick",
+    },
 }
 
 local pressing = {
-    ["create:copper_sheet"] = {
-        ["minecraft:copper_ingot"] = 1
+    ["create:brass_sheet"] = { -- create:pressing/brass_ingot; #c:ingots/brass -> create:brass_ingot
+        ["create:brass_ingot"] = 1,
     },
-    ["create:brass_sheet"] = {
-        ["create:brass_ingot"] = 1
-    }
+    ["create:copper_sheet"] = { -- create:pressing/copper_ingot; #c:ingots/copper -> minecraft:copper_ingot
+        ["minecraft:copper_ingot"] = 1,
+    },
 }
 
 local mixing = {
-    ["create:brass_ingot"] = {
+    ["create:brass_ingot"] = { -- create:mixing/brass_ingot; #c:ingots/copper -> minecraft:copper_ingot; #c:ingots/zinc -> create:zinc_ingot
+        ["create:zinc_ingot"] = 1,
         ["minecraft:copper_ingot"] = 1,
-        ["create:zinc_ingot"] = 1
-    }
+    },
+}
+
+local seething = {
+}
+
+local sanding = {
 }
 
 local washing = {
-    ["minecraft:redstone"] = { ["create:crushed_raw_iron"] = 4 },
+    ["minecraft:redstone"] = { -- manual
+        ["create:crushed_raw_iron"] = 4,
+    },
+}
+
+local haunting = {
+}
+
+local smoking = {
 }
 
 local smelting = {
-    ["minecraft:nether_brick"] = { ["minecraft:netherrack"] = 1 },
-    ["minecraft:charcoal"] = { ["ars_nouveau:red_archwood_log"] = 1 }
+    ["minecraft:charcoal"] = { -- minecraft:charcoal; #minecraft:logs_that_burn -> ars_nouveau:red_archwood_log
+        ["ars_nouveau:red_archwood_log"] = 1,
+    },
+    ["minecraft:nether_brick"] = { -- minecraft:nether_brick
+        ["minecraft:netherrack"] = 1,
+    },
 }
 
 local crushing = {
-    ["minecraft:netherite_scrap"] = { ["minecraft:nether_bricks"] = 100 },
-    ["minecraft:string"] = { ["minecraft:white_wool"] = 1 },
+    ["minecraft:netherite_scrap"] = { -- manual
+        ["minecraft:nether_bricks"] = 100,
+    },
+    ["minecraft:string"] = { -- create:crushing/wool; #minecraft:wool -> minecraft:white_wool
+        ["minecraft:white_wool"] = 1,
+    },
 }
 
 local sawing = {
-    ["ars_nouveau:stripped_red_archwood_log"] = { ["ars_nouveau:red_archwood_log"] = 1 },
-    ["ars_nouveau:archwood_planks"] = { ["ars_nouveau:stripped_red_archwood_log"] = 1 },
+    ["ars_nouveau:archwood_planks"] = { -- create:cutting/compat/ars_nouveau/stripped_red_archwood_log
+        ["ars_nouveau:stripped_red_archwood_log"] = 1,
+    },
+    ["ars_nouveau:stripped_red_archwood_log"] = { -- manual
+        ["ars_nouveau:red_archwood_log"] = 1,
+    },
 }
 
 return {
     crafting = crafting,
     pressing = pressing,
     mixing   = mixing,
-    seething = {},
-    sanding  = {},
+    seething = seething,
+    sanding  = sanding,
     washing  = washing,
-    haunting = {},
-    smoking  = {},
+    haunting = haunting,
+    smoking  = smoking,
     smelting = smelting,
     crushing = crushing,
-    sawing = sawing,
+    sawing   = sawing,
 }
