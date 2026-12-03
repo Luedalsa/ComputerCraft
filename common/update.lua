@@ -3,6 +3,8 @@
 --   * el contenido de la carpeta indicada por su label (os.getComputerLabel),
 --     donde los puntos son separadores: "miau.main" -> miau/main/
 --   * el contenido de la carpeta common/
+-- Si el label no existe, es invalido o no corresponde a ninguna carpeta del
+-- repositorio, solo se descarga common/.
 -- Los archivos se escriben en la raiz de la computadora (o en el directorio
 -- pasado como argumento), sin el prefijo de la carpeta, de modo que startup.lua,
 -- los modulos y este mismo script queden juntos.
@@ -26,15 +28,16 @@ local function get(url)
     return body
 end
 
--- Label -> carpeta del repositorio
+-- Label -> carpeta del repositorio (nil si no hay una carpeta que usar)
 local label = os.getComputerLabel()
+local folder
 if not label or label == "" then
-    error("Esta computadora no tiene label. Usa: label set <carpeta>, p. ej. miau.main", 0)
+    print("Aviso: sin label, solo se descarga " .. COMMON)
+elseif label:find("[^%w_%.%-]") or label:find("%.%.") or label:sub(1, 1) == "." or label:sub(-1) == "." then
+    print("Aviso: label invalido (" .. label .. "), solo se descarga " .. COMMON)
+else
+    folder = (label:gsub("%.", "/"))
 end
-if label:find("[^%w_%.%-]") or label:find("%.%.") or label:sub(1, 1) == "." or label:sub(-1) == "." then
-    error("Label invalido: " .. label, 0)
-end
-local folder = (label:gsub("%.", "/"))
 
 -- Lista de archivos del repositorio
 local tree = textutils.unserialiseJSON(get("https://api.github.com/repos/" .. REPO .. "/git/trees/" .. BRANCH .. "?recursive=1"))
@@ -53,11 +56,17 @@ local function filesIn(dir)
     return list, prefix
 end
 
-local own, ownPrefix = filesIn(folder)
-if #own == 0 then
-    error("No hay archivos en '" .. folder .. "' (label: " .. label .. ")", 0)
+local own, ownPrefix = {}, ""
+if folder then
+    own, ownPrefix = filesIn(folder)
+    if #own == 0 then
+        print("Aviso: no existe '" .. folder .. "' en el repositorio, solo se descarga " .. COMMON)
+    end
 end
 local common, commonPrefix = filesIn(COMMON)
+if #own == 0 and #common == 0 then
+    error("No hay nada que descargar", 0)
+end
 
 local function download(paths, prefix)
     for _, path in ipairs(paths) do
