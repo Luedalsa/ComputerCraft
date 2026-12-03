@@ -34,6 +34,7 @@
     "create:fluid_pipe": { "stock": 64, "via": "crafting" },
     "create:brass_hand": { "stock": 1, "via": "crafting" },
     "create:deployer": { "stock": 1, "via": "crafting" },
+    "create:stockpile_switch": { "stock": 4, "via": "crafting" },
 
     "create_iron_vaults:vault_upgrade_base": { "stock": 64, "via": "crafting" },
     "create_iron_vaults:iron_vault_upgrade": { "stock": 1, "via": "crafting", "recipe": "create_iron_vaults:iron_vault_upgrade_direct" },

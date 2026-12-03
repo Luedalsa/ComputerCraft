@@ -74,6 +74,11 @@ local crafting = {
         [5] = "minecraft:copper_ingot",
         [6] = "create:copper_sheet",
     },
+    ["create:stockpile_switch"] = { -- create:crafting/logistics/stockpile_switch
+        [2] = "create:electron_tube",
+        [5] = "create:brass_casing",
+        [8] = "minecraft:comparator",
+    },
     ["minecraft:chest"] = { -- minecraft:chest; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks; #minecraft:planks -> ars_nouveau:archwood_planks
         [1] = "ars_nouveau:archwood_planks",
         [2] = "ars_nouveau:archwood_planks",
