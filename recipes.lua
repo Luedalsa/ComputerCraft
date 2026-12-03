@@ -143,6 +143,17 @@ local crafting = {
         [5] = "minecraft:observer",
         [6] = "minecraft:iron_ingot",
         [8] = "minecraft:gold_ingot",
+    },
+    ["advancedperipherals:inventory_manager"] = {
+        [1] = "minecraft:iron_ingot",
+        [2] = "minecraft:chest",
+        [3] = "minecraft:iron_ingot",
+        [4] = "minecraft:chest",
+        [5] = "advancedperipherals:peripheral_casing",
+        [6] = "minecraft:chest",
+        [7] = "minecraft:iron_ingot",
+        [8] = "minecraft:chest",
+        [9] = "minecraft:iron_ingot",
     }
 }
 
