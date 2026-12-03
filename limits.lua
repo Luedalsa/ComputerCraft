@@ -23,4 +23,7 @@ return {
     ["minecraft:netherite_scrap"] = { min = 8, target = 8, output = 1 },
     ["minecraft:netherite_ingot"]             = { min = 16, target = 16, output = 1 },
     ["minecraft:charcoal"]    = { min = 64*9, target = 64*9, output = 1 },
+    ["minecraft:iron_bars"] = { min = 64,  target = 64,  output = 1 },
+    ["minecraft:redstone_block"] = { min = 64,  target = 64,  output = 1 },
+    ["advancedperipherals:peripheral_casing"] = { min = 1,  target = 1,  output = 1 },
 }

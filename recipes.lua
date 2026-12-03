@@ -84,6 +84,36 @@ local crafting = {
         [7] = "minecraft:gold_ingot",
         [8] = "minecraft:gold_ingot",
     },
+    ["minecraft:iron_bars"] = {
+        [1] = "minecraft:iron_ingot",
+        [2] = "minecraft:iron_ingot",
+        [3] = "minecraft:iron_ingot",
+        [4] = "minecraft:iron_ingot",
+        [5] = "minecraft:iron_ingot",
+        [6] = "minecraft:iron_ingot",
+    },
+    ["minecraft:redstone_block"] = {
+        [1] = "minecraft:redstone",
+        [2] = "minecraft:redstone",
+        [3] = "minecraft:redstone",
+        [4] = "minecraft:redstone",
+        [5] = "minecraft:redstone",
+        [6] = "minecraft:redstone",
+        [7] = "minecraft:redstone",
+        [8] = "minecraft:redstone",
+        [9] = "minecraft:redstone",
+    },
+    ["advancedperipherals:peripheral_casing"] = {
+        [1] = "minecraft:iron_ingot",
+        [2] = "minecraft:iron_bars",
+        [3] = "minecraft:iron_ingot",
+        [4] = "minecraft:iron_bars",
+        [5] = "minecraft:redstone_block",
+        [6] = "minecraft:iron_bars",
+        [7] = "minecraft:iron_ingot",
+        [8] = "minecraft:iron_bars",
+        [9] = "minecraft:iron_ingot",
+    },
 }
 
 local pressing = {
