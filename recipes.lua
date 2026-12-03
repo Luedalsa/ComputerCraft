@@ -152,7 +152,8 @@ local smelting = {
 }
 
 local crushing = {
-    ["minecraft:netherite_scrap"] = { ["minecraft:nether_bricks"] = 100 }
+    ["minecraft:netherite_scrap"] = { ["minecraft:nether_bricks"] = 100 },
+    ["minecraft:string"] = { ["minecraft:white_wool"] = 1 },
 }
 
 return {

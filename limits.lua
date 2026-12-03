@@ -27,5 +27,6 @@ return {
     ["minecraft:redstone"] = { min = 128,  target = 128,  output = 3 },
     ["minecraft:redstone_block"] = { min = 64,  target = 64,  output = 1 },
     ["advancedperipherals:peripheral_casing"] = { min = 1,  target = 1,  output = 1 },
-    ["minecraft:chest"] = { min = 4,  target = 4,  output = 1 },
+    ["minecraft:chest"]                       = { min = 4, target = 4, output = 1 },
+    ["minecraft:string"] = { min = 16, target = 16, output = 2.5 },
 }
