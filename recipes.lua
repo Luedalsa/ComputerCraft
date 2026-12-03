@@ -124,6 +124,17 @@ local crafting = {
         [8] = "ars_nouveau:archwood_planks",
         [9] = "ars_nouveau:archwood_planks",
     },
+    ["minecraft:observer"] = {
+        [1] = "minecraft:cobblestone",
+        [2] = "minecraft:cobblestone",
+        [3] = "minecraft:cobblestone",
+        [4] = "minecraft:redstone",
+        [5] = "minecraft:redstone",
+        [6] = "minecraft:quarts",
+        [7] = "minecraft:cobblestone",
+        [8] = "minecraft:cobblestone",
+        [9] = "minecraft:cobblestone",
+    }
 }
 
 local pressing = {

@@ -29,4 +29,5 @@ return {
     ["advancedperipherals:peripheral_casing"] = { min = 1,  target = 1,  output = 1 },
     ["minecraft:chest"]                       = { min = 4, target = 4, output = 1 },
     ["minecraft:string"] = { min = 16, target = 16, output = 2.5 },
+    ["minecraft:observer"] = { min = 16, target = 16, output = 1 },
 }
