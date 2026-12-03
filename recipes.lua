@@ -134,6 +134,15 @@ local crafting = {
         [7] = "minecraft:cobblestone",
         [8] = "minecraft:cobblestone",
         [9] = "minecraft:cobblestone",
+    },
+    ["advancedperipherals:memory_card"] = {
+        [1] = "minecraft:iron",
+        [2] = "minecraft:glass",
+        [3] = "minecraft:iron",
+        [4] = "minecraft:iron",
+        [5] = "minecraft:observer",
+        [6] = "minecraft:iron",
+        [8] = "minecraft:gold_ingot",
     }
 }
 
