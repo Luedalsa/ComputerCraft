@@ -114,6 +114,16 @@ local crafting = {
         [8] = "minecraft:iron_bars",
         [9] = "minecraft:iron_ingot",
     },
+    ["minecraft:chest"] = {
+        [1] = "ars_nouveau:archwood_planks",
+        [2] = "ars_nouveau:archwood_planks",
+        [3] = "ars_nouveau:archwood_planks",
+        [4] = "ars_nouveau:archwood_planks",
+        [6] = "ars_nouveau:archwood_planks",
+        [7] = "ars_nouveau:archwood_planks",
+        [8] = "ars_nouveau:archwood_planks",
+        [9] = "ars_nouveau:archwood_planks",
+    },
 }
 
 local pressing = {
