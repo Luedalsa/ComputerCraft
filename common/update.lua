@@ -1,1 +1,78 @@
-local d=...;d=d or "";local function g(u)local r,e=http.get(u,nil,true)if not r then error(u.." -> "..tostring(e),0)end local b=r.readAll()r.close()return b end local t=textutils.unserialiseJSON(g("https://api.github.com/repos/Luedalsa/ComputerCraft/git/trees/master?recursive=1"))if not t or not t.tree then error("Respuesta inesperada de la API",0)end if t.truncated then print("Aviso: lista incompleta")end for _,i in ipairs(t.tree)do if i.type=="blob"then local p=fs.combine(d,i.path)local D=fs.getDir(p)if D~=""then fs.makeDir(D)end local f=assert(fs.open(p,"wb"))f.write(g("https://raw.githubusercontent.com/Luedalsa/ComputerCraft/master/"..i.path))f.close()print("OK "..i.path)end end;os.reboot()
+-- update.lua
+-- Descarga desde GitHub solo lo que corresponde a esta computadora:
+--   * el contenido de la carpeta indicada por su label (os.getComputerLabel),
+--     donde los puntos son separadores: "miau.main" -> miau/main/
+--   * el contenido de la carpeta common/
+-- Los archivos se escriben en la raiz de la computadora (o en el directorio
+-- pasado como argumento), sin el prefijo de la carpeta, de modo que startup.lua,
+-- los modulos y este mismo script queden juntos.
+-- Si un archivo existe en ambas carpetas, gana el de la carpeta del label.
+--
+-- Uso:
+--   label set miau.main
+--   update [directorio_destino]
+
+local dest = ... or ""
+
+local REPO = "Luedalsa/ComputerCraft"
+local BRANCH = "master"
+local COMMON = "common"
+
+local function get(url)
+    local r, e = http.get(url, nil, true)
+    if not r then error(url .. " -> " .. tostring(e), 0) end
+    local body = r.readAll()
+    r.close()
+    return body
+end
+
+-- Label -> carpeta del repositorio
+local label = os.getComputerLabel()
+if not label or label == "" then
+    error("Esta computadora no tiene label. Usa: label set <carpeta>, p. ej. miau.main", 0)
+end
+if label:find("[^%w_%.%-]") or label:find("%.%.") or label:sub(1, 1) == "." or label:sub(-1) == "." then
+    error("Label invalido: " .. label, 0)
+end
+local folder = (label:gsub("%.", "/"))
+
+-- Lista de archivos del repositorio
+local tree = textutils.unserialiseJSON(get("https://api.github.com/repos/" .. REPO .. "/git/trees/" .. BRANCH .. "?recursive=1"))
+if not tree or not tree.tree then error("Respuesta inesperada de la API", 0) end
+if tree.truncated then print("Aviso: lista incompleta") end
+
+--- Rutas (completas) de los archivos dentro de `dir`.
+local function filesIn(dir)
+    local prefix = dir .. "/"
+    local list = {}
+    for _, item in ipairs(tree.tree) do
+        if item.type == "blob" and item.path:sub(1, #prefix) == prefix then
+            list[#list + 1] = item.path
+        end
+    end
+    return list, prefix
+end
+
+local own, ownPrefix = filesIn(folder)
+if #own == 0 then
+    error("No hay archivos en '" .. folder .. "' (label: " .. label .. ")", 0)
+end
+local common, commonPrefix = filesIn(COMMON)
+
+local function download(paths, prefix)
+    for _, path in ipairs(paths) do
+        local target = fs.combine(dest, path:sub(#prefix + 1))
+        local dir = fs.getDir(target)
+        if dir ~= "" then fs.makeDir(dir) end
+        local f = assert(fs.open(target, "wb"))
+        f.write(get("https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH .. "/" .. path))
+        f.close()
+        print("OK " .. path)
+    end
+end
+
+-- common primero, para que la carpeta del label pueda sobrescribir
+download(common, commonPrefix)
+download(own, ownPrefix)
+
+os.reboot()
