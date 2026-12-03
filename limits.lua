@@ -32,4 +32,6 @@ return {
     ["minecraft:observer"] = { min = 16, target = 16, output = 1 },
     ["advancedperipherals:memory_card"] = { min = 4, target = 4, output = 1 },
     ["advancedperipherals:inventory_manager"] = { min = 4, target = 4, output = 1 },
+    ["ars_nouveau:stripped_red_archwood_log"] = { min = 64,  target = 64,  output = 1 },
+    ["ars_nouveau:archwood_planks"] = { min = 64,  target = 64,  output = 1 },
 }

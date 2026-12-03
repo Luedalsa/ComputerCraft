@@ -187,6 +187,11 @@ local crushing = {
     ["minecraft:string"] = { ["minecraft:white_wool"] = 1 },
 }
 
+local sawing = {
+    ["ars_nouveau:stripped_red_archwood_log"] = { ["ars_nouveau:red_archwood_log"] = 1 },
+    ["ars_nouveau:archwood_planks"] = { ["ars_nouveau:stripped_red_archwood_log"] = 1 },
+}
+
 return {
     crafting = crafting,
     pressing = pressing,
@@ -198,4 +203,5 @@ return {
     smoking  = {},
     smelting = smelting,
     crushing = crushing,
+    sawing = sawing,
 }
