@@ -1,0 +1,47 @@
+{
+    "$sources": [
+        "~/.sklauncher/libraries/net/minecraft/client/1.21.1-20240808.144430/client-1.21.1-20240808.144430-extra.jar",
+        "~/.sklauncher/libraries/net/neoforged/neoforge/21.1.265/neoforge-21.1.265-universal.jar",
+        "~/.sklauncher/instances/gearfall/mods",
+        "~/.sklauncher/instances/gearfall/datapacks",
+        "~/.sklauncher/instances/gearfall/kubejs"
+    ],
+    "$prefer": {},
+
+    "minecraft:stone_sword": { "stock": 1, "via": "crafting" },
+    "minecraft:stone_hoe": { "stock": 1, "via": "crafting" },
+    "minecraft:coarse_dirt": { "stock": 64, "via": "crafting" },
+    "minecraft:comparator": { "stock": 4, "via": "crafting" },
+    "minecraft:observer": { "stock": 16, "via": "crafting" },
+    "minecraft:chest": { "stock": 4, "via": "crafting", "recipe": "minecraft:chest", "pick": { "#minecraft:planks": "ars_nouveau:archwood_planks" } },
+    "minecraft:iron_bars": { "stock": 64, "via": "crafting" },
+    "minecraft:redstone_block": { "stock": 64, "via": "crafting" },
+    "minecraft:netherite_ingot": { "stock": 16, "via": "crafting", "recipe": "minecraft:netherite_ingot" },
+    "minecraft:nether_bricks": { "stock": 128, "via": "crafting" },
+
+    "minecraft:nether_brick": { "stock": 64, "via": "smelting" },
+    "minecraft:charcoal": { "stock": 576, "via": "smelting", "pick": { "#minecraft:logs_that_burn": "ars_nouveau:red_archwood_log" } },
+
+    "minecraft:netherite_scrap": { "stock": 8, "manual": { "type": "crushing", "inputs": { "minecraft:nether_bricks": 100 }, "output": 1 } },
+    "minecraft:string": { "stock": 16, "via": "crushing", "recipe": "create:crushing/wool", "pick": { "#minecraft:wool": "minecraft:white_wool" } },
+
+    "minecraft:redstone": { "stock": 128, "manual": { "type": "washing", "inputs": { "create:crushed_raw_iron": 4 }, "output": 3 } },
+
+    "create:copper_sheet": { "stock": 64, "via": "pressing" },
+    "create:brass_sheet": { "stock": 4, "via": "pressing" },
+    "create:brass_ingot": { "stock": 64, "via": "mixing" },
+    "create:brass_nugget": { "stock": 64, "via": "crafting" },
+    "create:fluid_pipe": { "stock": 64, "via": "crafting" },
+    "create:brass_hand": { "stock": 1, "via": "crafting" },
+    "create:deployer": { "stock": 1, "via": "crafting" },
+
+    "create_iron_vaults:vault_upgrade_base": { "stock": 64, "via": "crafting" },
+    "create_iron_vaults:iron_vault_upgrade": { "stock": 1, "via": "crafting", "recipe": "create_iron_vaults:iron_vault_upgrade_direct" },
+
+    "advancedperipherals:peripheral_casing": { "stock": 1, "via": "crafting" },
+    "advancedperipherals:memory_card": { "stock": 4, "via": "crafting" },
+    "advancedperipherals:inventory_manager": { "stock": 4, "via": "crafting", "pick": { "#c:chests": "minecraft:chest" } },
+
+    "ars_nouveau:stripped_red_archwood_log": { "stock": 64, "manual": { "type": "sawing", "inputs": { "ars_nouveau:red_archwood_log": 1 }, "output": 1 } },
+    "ars_nouveau:archwood_planks": { "stock": 64, "via": "sawing", "recipe": "create:cutting/compat/ars_nouveau/stripped_red_archwood_log" }
+}

@@ -1,0 +1,394 @@
+#!/usr/bin/env node
+// gen-catalog.mjs
+// Genera miau/main/recipes.lua y miau/main/limits.lua a partir de tools/want.json,
+// leyendo las recetas reales (JSON) de los jars / datapacks del modpack.
+// Sin dependencias: lee los zip con node:zlib.
+//
+//   node tools/gen-catalog.mjs                        genera ambos archivos
+//   node tools/gen-catalog.mjs --dry                  solo informe, no escribe nada
+//   node tools/gen-catalog.mjs --find create:brass_ingot   lista las recetas que lo producen
+//
+// Opciones: --src <ruta> (repetible)  --want <json>  --out <dir>  --strict
+//   --src: carpeta de mods, jar/zip suelto, datapack (zip o carpeta con data/) o
+//          carpeta con varios datapacks. Los ultimos sobreescriben a los primeros.
+//          Si se omite, se usa "$sources" de want.json.
+
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from "node:fs";
+import { inflateRawSync } from "node:zlib";
+import { join, resolve, dirname, basename } from "node:path";
+import { homedir } from "node:os";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const GRID_SLOTS = 9;
+
+// tipo de receta de Minecraft/Create -> procesador de miau (processors.lua)
+const KINDS = {
+    "minecraft:crafting_shaped": "crafting",
+    "minecraft:crafting_shapeless": "crafting",
+    "create:pressing": "pressing",
+    "create:mixing": "mixing",
+    "create:crushing": "crushing",
+    "create:cutting": "sawing",
+    "create:splashing": "washing",
+    "create:haunting": "haunting",
+    "create:sandpaper_polishing": "sanding",
+    "minecraft:smoking": "smoking",
+    "minecraft:smelting": "smelting",
+};
+// Orden en el que se emiten los procesadores (processors.lua los referencia todos)
+const ALL_KINDS = ["crafting", "pressing", "mixing", "seething", "sanding", "washing",
+    "haunting", "smoking", "smelting", "crushing", "sawing"];
+// Preferencia cuando varias recetas producen el mismo item: procesos primero y
+// crafteo al final (los crafteos suelen ser descompactaciones, p. ej. bloque -> lingotes)
+const PRIORITY = ["pressing", "mixing", "crushing", "sawing", "washing", "haunting",
+    "smoking", "smelting", "sanding", "seething", "crafting"];
+
+// ---------------------------------------------------------------- argumentos
+
+const args = process.argv.slice(2);
+const flag = (n) => args.includes(n);
+const opt = (n) => args.flatMap((a, i) => (a === n && args[i + 1] ? [args[i + 1]] : []));
+const expand = (p) => resolve(p.startsWith("~") ? join(homedir(), p.slice(1)) : p);
+const die = (m) => { console.error(m); process.exit(1); };
+
+// ---------------------------------------------------------------- lectura de zip
+
+function readZip(file) {
+    const buf = readFileSync(file);
+    let eocd = -1;
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+        if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("zip invalido");
+    const count = buf.readUInt16LE(eocd + 10);
+    let p = buf.readUInt32LE(eocd + 16);
+    const entries = new Map();
+    for (let n = 0; n < count && buf.readUInt32LE(p) === 0x02014b50; n++) {
+        const nlen = buf.readUInt16LE(p + 28), elen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32);
+        entries.set(buf.toString("utf8", p + 46, p + 46 + nlen), {
+            method: buf.readUInt16LE(p + 10), csize: buf.readUInt32LE(p + 20), off: buf.readUInt32LE(p + 42),
+        });
+        p += 46 + nlen + elen + clen;
+    }
+    return {
+        names: [...entries.keys()],
+        read(name) {
+            const e = entries.get(name);
+            const start = e.off + 30 + buf.readUInt16LE(e.off + 26) + buf.readUInt16LE(e.off + 28);
+            const data = buf.subarray(start, start + e.csize);
+            return e.method === 0 ? data : inflateRawSync(data);
+        },
+    };
+}
+
+const zipPack = (file) => { const z = readZip(file); return { name: basename(file), files: z.names, read: z.read }; };
+
+function dirPack(dir) {
+    const files = [];
+    const walk = (d, rel) => {
+        for (const e of readdirSync(d, { withFileTypes: true })) {
+            const r = rel + "/" + e.name;
+            if (e.isDirectory()) walk(join(d, e.name), r); else files.push(r);
+        }
+    };
+    walk(join(dir, "data"), "data");
+    return { name: basename(dir), files, read: (f) => readFileSync(join(dir, f)) };
+}
+
+function loadPacks(src) {
+    if (!existsSync(src)) { console.warn(`! no existe: ${src}`); return []; }
+    if (statSync(src).isFile()) return [zipPack(src)];
+    if (existsSync(join(src, "data"))) return [dirPack(src)];
+    const out = [];
+    for (const e of readdirSync(src).sort()) {
+        const p = join(src, e);
+        try {
+            if (/\.(jar|zip)$/i.test(e)) out.push(zipPack(p));
+            else if (statSync(p).isDirectory() && existsSync(join(p, "data"))) out.push(dirPack(p));
+        } catch (err) { console.warn(`! no se pudo leer ${e}: ${err.message}`); }
+    }
+    return out;
+}
+
+// ---------------------------------------------------------------- escaneo
+
+const RECIPE_RE = /^data\/([^/]+)\/recipes?\/(.+)\.json$/;
+const TAG_RE = /^data\/([^/]+)\/tags\/items?\/(.+)\.json$/;
+const json = (pack, f) => JSON.parse(pack.read(f).toString("utf8").replace(/^\uFEFF/, ""));
+
+const recipesById = new Map();
+const tags = new Map();
+const loaded = new Set(["minecraft", "neoforge"]); // mods / namespaces presentes
+
+function scan(packs) {
+    for (const pack of packs) {
+        for (const f of pack.files) {
+            try {
+                let m;
+                if (/^META-INF\/(neoforge\.)?mods\.toml$/.test(f)) {
+                    for (const x of pack.read(f).toString().matchAll(/modId\s*=\s*"([^"]+)"/g)) loaded.add(x[1]);
+                } else if ((m = RECIPE_RE.exec(f))) {
+                    loaded.add(m[1]);
+                    recipesById.set(`${m[1]}:${m[2]}`, json(pack, f));
+                } else if ((m = TAG_RE.exec(f))) {
+                    loaded.add(m[1]);
+                    const t = json(pack, f), id = `${m[1]}:${m[2]}`;
+                    const cur = t.replace ? [] : tags.get(id) ?? [];
+                    cur.push(...(t.values ?? []));
+                    tags.set(id, cur);
+                }
+            } catch { /* json ilegible: se ignora esa receta/tag */ }
+        }
+    }
+}
+
+function tagItems(id, seen = new Set()) {
+    if (seen.has(id)) return [];
+    seen.add(id);
+    const out = [];
+    for (const v of tags.get(id) ?? []) {
+        let val = typeof v === "string" ? v : v.id;
+        if (!val) continue;
+        if (val.startsWith("#")) { out.push(...tagItems(val.slice(1), seen)); continue; }
+        if (!val.includes(":")) val = "minecraft:" + val;
+        if (loaded.has(val.split(":")[0])) out.push(val);
+    }
+    return out;
+}
+
+function condOk(c) {
+    switch (c?.type) {
+        case "neoforge:mod_loaded": return loaded.has(c.modid);
+        case "neoforge:not": return !condOk(c.value);
+        case "neoforge:and": return (c.values ?? []).every(condOk);
+        case "neoforge:or": return (c.values ?? []).some(condOk);
+        case "neoforge:false": return false;
+        default: return true;
+    }
+}
+const enabled = (r) => (r["neoforge:conditions"] ?? []).every(condOk);
+
+// ---------------------------------------------------------------- ingredientes y resultados
+
+function resolveIng(ing, pick, notes) {
+    if (ing == null) return null;
+    if (Array.isArray(ing)) {
+        for (const a of ing) { const r = resolveIng(a, pick, notes); if (r) return r; }
+        return null;
+    }
+    if (typeof ing === "string") return { name: ing, count: 1 };
+    if (ing.ingredient) {
+        const r = resolveIng(ing.ingredient, pick, notes);
+        return r && !r.skip ? { ...r, count: ing.count ?? 1 } : r;
+    }
+    if (ing.fluid || /fluid/.test(ing.type ?? "")) { notes.push("fluido ignorado"); return { skip: true }; }
+    if (ing.item) return { name: ing.item, count: ing.count ?? 1 };
+    if (ing.tag) {
+        const cands = tagItems(ing.tag);
+        const name = pick["#" + ing.tag] ?? cands[0];
+        if (!name) return null;
+        notes.push(`#${ing.tag} -> ${name}` + (cands.length > 1 && !pick["#" + ing.tag] ? ` (${cands.length} candidatos)` : ""));
+        return { name, count: ing.count ?? 1 };
+    }
+    if (ing.ingredients) return resolveIng(ing.ingredients, pick, notes);
+    return null;
+}
+
+function resultsOf(r) {
+    const src = r.results ?? r.result;
+    const list = [];
+    for (const x of Array.isArray(src) ? src : [src]) {
+        if (!x) continue;
+        if (typeof x === "string") { list.push({ id: x, count: 1, chance: 1 }); continue; }
+        const id = x.id ?? x.item;
+        if (id) list.push({ id, count: x.count ?? 1, chance: x.chance ?? 1 });
+    }
+    return list;
+}
+
+// Convierte una receta de Minecraft a la forma que usa miau.
+// Patrones pequenos: de 1 casilla se centran (como en tus recetas actuales); de 2, arriba-izquierda.
+function build(c, pick) {
+    const r = c.raw, notes = [];
+    const need = (ing) => {
+        const x = resolveIng(ing, pick, notes);
+        if (!x) throw new Error("ingrediente sin resolver: " + JSON.stringify(ing));
+        return x;
+    };
+
+    if (c.kind === "crafting") {
+        const slots = {};
+        if (r.type === "minecraft:crafting_shaped") {
+            const rows = r.pattern, h = rows.length, w = Math.max(...rows.map((s) => s.length));
+            if (h > 3 || w > 3) throw new Error(`patron ${w}x${h} no cabe en 3x3`);
+            const oy = h === 1 ? 1 : 0, ox = w === 1 ? 1 : 0;
+            rows.forEach((row, y) => [...row].forEach((ch, x) => {
+                if (ch !== " ") slots[(y + oy) * 3 + x + ox + 1] = need(r.key[ch]).name;
+            }));
+        } else {
+            if (r.ingredients.length > GRID_SLOTS) throw new Error("mas de 9 ingredientes");
+            r.ingredients.forEach((ing, i) => { slots[i + 1] = need(ing).name; });
+        }
+        return { slots, notes };
+    }
+
+    const inputs = {};
+    for (const ing of r.ingredients ?? (r.ingredient ? [r.ingredient] : [])) {
+        const x = need(ing);
+        if (x.skip) continue;
+        inputs[x.name] = (inputs[x.name] ?? 0) + x.count;
+    }
+    const n = Object.keys(inputs).length;
+    if (n === 0) throw new Error("sin ingredientes de item");
+    if (n > GRID_SLOTS) throw new Error(`${n} ingredientes distintos (max ${GRID_SLOTS})`);
+    return { inputs, notes };
+}
+
+// ---------------------------------------------------------------- indice item -> recetas
+
+const byOutput = new Map();
+function indexRecipes() {
+    for (const [id, raw] of [...recipesById].sort(([a], [b]) => a.localeCompare(b))) {
+        const kind = KINDS[raw.type];
+        if (!kind || !enabled(raw)) continue;
+        for (const o of resultsOf(raw)) {
+            if (!byOutput.has(o.id)) byOutput.set(o.id, []);
+            byOutput.get(o.id).push({ id, kind, raw });
+        }
+    }
+}
+
+const outputOf = (c, item) =>
+    +resultsOf(c.raw).filter((o) => o.id === item).reduce((s, o) => s + o.count * o.chance, 0).toFixed(4);
+
+function candidates(item, w = {}) {
+    let list = byOutput.get(item) ?? [];
+    if (w.recipe) list = list.filter((c) => c.id === w.recipe);
+    if (w.via) list = list.filter((c) => c.kind === w.via);
+    return [...list].sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind) || a.id.localeCompare(b.id));
+}
+
+// ---------------------------------------------------------------- salida Lua
+
+const q = (s) => JSON.stringify(s);
+
+function emitRecipes(items) {
+    let out = [
+        "-- recipes.lua",
+        "-- GENERADO por tools/gen-catalog.mjs a partir de tools/want.json. No editar a mano:",
+        "-- los cambios se pierden al regenerar. Edita want.json y ejecuta: node tools/gen-catalog.mjs",
+        "--   crafting: ORDENADAS    -> [slot] = item (los vacios se llenan con relleno)",
+        "--   resto:    NO ORDENADAS -> [item_resultado] = { [ingrediente] = cantidad por operacion }",
+        "", "",
+    ].join("\n");
+    for (const k of ALL_KINDS) {
+        out += `local ${k} = {\n`;
+        for (const r of items.filter((x) => x.kind === k).sort((a, b) => a.item.localeCompare(b.item))) {
+            out += `    [${q(r.item)}] = {${r.comment ? " -- " + r.comment : ""}\n`;
+            if (k === "crafting") {
+                for (const s of Object.keys(r.slots).map(Number).sort((a, b) => a - b)) out += `        [${s}] = ${q(r.slots[s])},\n`;
+            } else {
+                for (const n of Object.keys(r.inputs).sort()) out += `        [${q(n)}] = ${r.inputs[n]},\n`;
+            }
+            out += "    },\n";
+        }
+        out += "}\n\n";
+    }
+    return out + "return {\n" + ALL_KINDS.map((k) => `    ${k.padEnd(8)} = ${k},\n`).join("") + "}\n";
+}
+
+function emitLimits(items) {
+    const w = Math.max(...items.map((r) => q(r.item).length));
+    return [
+        "-- limits.lua",
+        "-- GENERADO por tools/gen-catalog.mjs a partir de tools/want.json. No editar a mano.",
+        "--   min    = por debajo de este valor se dispara un pedido",
+        "--   target = cantidad a la que se quiere llegar",
+        "--   output = items que produce una operacion de la receta",
+        "", "return {",
+        ...items.map((r) => `    [${q(r.item)}]${" ".repeat(w - q(r.item).length)} = { min = ${r.min}, target = ${r.target}, output = ${r.out} },`),
+        "}", "",
+    ].join("\n");
+}
+
+// ---------------------------------------------------------------- principal
+
+function main() {
+    const wantPath = opt("--want")[0] ?? join(ROOT, "tools/want.json");
+    const want = JSON.parse(readFileSync(wantPath, "utf8"));
+    const sources = (opt("--src").length ? opt("--src") : want.$sources ?? []).map(expand);
+    if (!sources.length) die('Falta el origen de las recetas: usa --src <carpeta de mods> o define "$sources" en want.json');
+
+    const packs = sources.flatMap(loadPacks);
+    scan(packs);
+    indexRecipes();
+    console.log(`Fuentes: ${packs.length} packs, ${recipesById.size} recetas, ${tags.size} tags, ${loaded.size} mods/namespaces`);
+
+    const find = opt("--find")[0];
+    if (find) {
+        const list = candidates(find);
+        if (!list.length) return console.log(`Sin recetas que produzcan ${find}`);
+        for (const c of list) {
+            let desc;
+            try {
+                const b = build(c, want.$prefer ?? {});
+                const ins = b.slots ? Object.entries(b.slots).map(([s, n]) => `${s}:${n}`) : Object.entries(b.inputs).map(([n, k]) => `${k}x ${n}`);
+                desc = ins.join(", ") + (b.notes.length ? `  [${b.notes.join("; ")}]` : "");
+            } catch (e) { desc = "(no convertible: " + e.message + ")"; }
+            console.log(`${c.kind.padEnd(9)} ${c.id}  -> x${outputOf(c, find)}\n          ${desc}`);
+        }
+        return;
+    }
+
+    const resolved = [], problems = [], infos = [];
+    for (const [item, spec] of Object.entries(want)) {
+        if (item.startsWith("$")) continue;
+        const w = typeof spec === "number" ? { stock: spec } : spec;
+        if (typeof w.stock !== "number" || w.stock <= 0) { problems.push(`${item}: "stock" debe ser un numero > 0`); continue; }
+        const base = { item, min: w.min ?? w.stock, target: w.stock };
+
+        if (w.manual) {
+            const m = w.manual;
+            if (!ALL_KINDS.includes(m.type) || !(m.slots || m.inputs)) { problems.push(`${item}: "manual" invalido (type + slots/inputs)`); continue; }
+            resolved.push({ ...base, kind: m.type, slots: m.slots, inputs: m.inputs, out: m.output ?? 1, comment: "manual" });
+            continue;
+        }
+
+        const list = candidates(item, w);
+        if (!list.length) {
+            problems.push(`${item}: sin receta${w.via || w.recipe ? " con ese filtro" : ""} -> usa --find ${item} o anade "manual"`);
+            continue;
+        }
+        const c = list[0];
+        try {
+            const b = build(c, { ...(want.$prefer ?? {}), ...(w.pick ?? {}) });
+            resolved.push({ ...base, kind: c.kind, ...b, out: outputOf(c, item), comment: [c.id, ...b.notes].join("; ") });
+            if (list.length > 1 && !w.via && !w.recipe) {
+                infos.push(`${item}: ${list.length} recetas, usada ${c.id} (${c.kind}); otras: ${list.slice(1, 5).map((x) => x.id).join(", ")}${list.length > 5 ? ", ..." : ""} -> fija una con "via" o "recipe"`);
+            }
+            if (b.notes.includes("fluido ignorado")) infos.push(`${item}: la receta usa fluidos; solo se envian los items`);
+        } catch (e) { problems.push(`${item}: ${c.id}: ${e.message}`); }
+    }
+
+    console.log(`\nResueltos: ${resolved.length}/${resolved.length + problems.length}`);
+    for (const m of infos) console.log("  ~ " + m);
+    for (const m of problems) console.log("  x " + m);
+
+    if (STRICT_FAIL(problems)) return;
+    if (flag("--dry")) return console.log("\n--dry: no se escribio nada");
+
+    const outDir = expand(opt("--out")[0] ?? join(ROOT, "miau/main"));
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, "recipes.lua"), emitRecipes(resolved));
+    writeFileSync(join(outDir, "limits.lua"), emitLimits(resolved));
+    console.log(`\nEscrito: ${join(outDir, "recipes.lua")}\n         ${join(outDir, "limits.lua")}`);
+    if (problems.length) process.exitCode = 2;
+}
+
+function STRICT_FAIL(problems) {
+    if (flag("--strict") && problems.length) { console.log("\n--strict: hay problemas, no se escribio nada"); process.exitCode = 1; return true; }
+    return false;
+}
+
+main();
