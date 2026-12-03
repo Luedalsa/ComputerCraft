@@ -2,10 +2,10 @@
 -- Punto de entrada: abre el descargador del barril en otra pestana y ejecuta
 -- el bucle principal del autocrafter.
 
+local autocrafter = require("autocrafter")
 local config = require("config")
 local devices = require("devices")
 local requester = require("requester")
-local autocrafter = require("autocrafter")
 
 -- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
 local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")

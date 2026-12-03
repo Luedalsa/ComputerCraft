@@ -1,8 +1,8 @@
 -- requester.lua
 -- Envio de paquetes al redstone_requester.
 
-local registry = require("registry")
 local ingredients = require("ingredients")
+local registry = require("registry")
 
 local M = {}
 

@@ -1,8 +1,8 @@
 -- devices.lua
 -- Conecta los perifericos declarados en config y los expone ya envueltos.
 
-local periph = require("peripherals")
 local config = require("config")
+local periph = require("peripherals")
 
 for id, target in pairs(config.PERIPHERALS) do
     periph.register(id, target)

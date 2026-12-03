@@ -12,10 +12,10 @@
 --   crafter.check()
 
 local config = require("config")
-local limits = require("limits")
-local registry = require("registry")
 local ingredients = require("ingredients")
 local inventory = require("inventory")
+local limits = require("limits")
+local registry = require("registry")
 
 local PENDING_TIMEOUT = config.PENDING_TIMEOUT
 local GRID_SLOTS = config.GRID_SLOTS

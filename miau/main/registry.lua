@@ -3,8 +3,8 @@
 -- Se ejecuta una sola vez (require cachea el modulo) y falla rapido si hay errores.
 
 local config = require("config")
-local processors = require("processors")
 local limits = require("limits")
+local processors = require("processors")
 
 local GRID_SLOTS = config.GRID_SLOTS
 
