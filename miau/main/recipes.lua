@@ -69,6 +69,10 @@ local crafting = {
         [5] = "create:andesite_casing",
         [8] = "create:brass_hand",
     },
+    ["create:depot"] = { -- create:crafting/kinetics/depot
+        [1] = "create:andesite_alloy",
+        [2] = "create:andesite_casing",
+    },
     ["create:fluid_pipe"] = { -- create:crafting/kinetics/fluid_pipe; #c:plates/copper -> create:copper_sheet; #c:ingots/copper -> minecraft:copper_ingot; #c:plates/copper -> create:copper_sheet
         [4] = "create:copper_sheet",
         [5] = "minecraft:copper_ingot",
@@ -160,6 +164,11 @@ local crafting = {
         [2] = "minecraft:cobblestone",
         [5] = "minecraft:cobblestone",
         [8] = "minecraft:stick",
+    },
+    ["trading_floor:trading_depot"] = { -- trading_floor:trading_depot
+        [4] = "create:electron_tube",
+        [5] = "create:depot",
+        [6] = "create:electron_tube",
     },
 }
 
