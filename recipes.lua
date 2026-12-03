@@ -132,6 +132,10 @@ local mixing = {
     }
 }
 
+local washing = {
+    ["minecraft:redstone"] = { ["create:crushed_raw_iron"] = 4 },
+}
+
 local smelting = {
     ["minecraft:nether_brick"] = { ["minecraft:netherrack"] = 1 },
     ["minecraft:charcoal"] = { ["ars_nouveau:red_archwood_log"] = 1 }
