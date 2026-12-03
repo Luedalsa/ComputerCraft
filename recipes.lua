@@ -151,7 +151,7 @@ return {
     mixing   = mixing,
     seething = {},
     sanding  = {},
-    washing  = {},
+    washing  = washing,
     haunting = {},
     smoking  = {},
     smelting = smelting,
