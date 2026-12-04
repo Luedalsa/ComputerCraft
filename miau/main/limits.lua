@@ -70,4 +70,5 @@ return {
     ["mekanismgenerators:solar_panel"]           = { min = 3, target = 3, output = 1 },
     ["mekanismgenerators:solar_generator"]       = { min = 1, target = 1, output = 1 },
     ["computercraft:turtle_advanced"]            = { min = 1, target = 1, output = 1 },
+    ["computercraft:monitor_advanced"]           = { min = 64, target = 64, output = 1 },
 }

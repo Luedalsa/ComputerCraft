@@ -39,6 +39,17 @@ local crafting = {
         [8] = "minecraft:iron_bars",
         [9] = "minecraft:iron_ingot",
     },
+    ["computercraft:monitor_advanced"] = { -- manual
+        [1] = "minecraft:gold_ingot",
+        [2] = "minecraft:gold_ingot",
+        [3] = "minecraft:gold_ingot",
+        [4] = "minecraft:gold_ingot",
+        [5] = "computercraft:computer_advanced",
+        [6] = "minecraft:gold_ingot",
+        [7] = "minecraft:gold_ingot",
+        [8] = "minecraft:chest",
+        [9] = "minecraft:gold_ingot",
+    },
     ["computercraft:turtle_advanced"] = { -- manual
         [1] = "minecraft:gold_ingot",
         [2] = "minecraft:gold_ingot",
