@@ -110,6 +110,17 @@ local crafting = {
         [5] = "create:copper_casing",
         [8] = "create:mechanical_pump",
     },
+    ["mekanism:energy_tablet"] = { -- mekanism:energy_tablet; #c:dusts/redstone -> minecraft:redstone; #c:ingots/gold -> minecraft:gold_ingot; #c:dusts/redstone -> minecraft:redstone; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:ingots/gold -> minecraft:gold_ingot; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:dusts/redstone -> minecraft:redstone; #c:ingots/gold -> minecraft:gold_ingot; #c:dusts/redstone -> minecraft:redstone
+        [1] = "minecraft:redstone",
+        [2] = "minecraft:gold_ingot",
+        [3] = "minecraft:redstone",
+        [4] = "mekanism:alloy_infused",
+        [5] = "minecraft:gold_ingot",
+        [6] = "mekanism:alloy_infused",
+        [7] = "minecraft:redstone",
+        [8] = "minecraft:gold_ingot",
+        [9] = "minecraft:redstone",
+    },
     ["mekanism:metallurgic_infuser"] = { -- mekanism:metallurgic_infuser; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:dusts/redstone -> minecraft:redstone; #c:ingots/osmium -> mekanism:ingot_osmium; #c:dusts/redstone -> minecraft:redstone; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot
         [1] = "minecraft:iron_ingot",
         [2] = "minecraft:furnace",
