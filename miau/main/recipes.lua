@@ -44,10 +44,10 @@ local crafting = {
         [2] = "minecraft:gold_ingot",
         [3] = "minecraft:gold_ingot",
         [4] = "minecraft:gold_ingot",
-        [5] = "computercraft:computer_advanced",
+        [5] = "minecraft:glass_pane",
         [6] = "minecraft:gold_ingot",
         [7] = "minecraft:gold_ingot",
-        [8] = "minecraft:chest",
+        [8] = "minecraft:gold_ingot",
         [9] = "minecraft:gold_ingot",
     },
     ["computercraft:turtle_advanced"] = { -- manual
