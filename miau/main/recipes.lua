@@ -138,6 +138,11 @@ local crafting = {
         [8] = "mekanism:ingot_osmium",
         [9] = "minecraft:redstone",
     },
+    ["mekanism:basic_logistical_transporter"] = { -- mekanism:transmitter/logistical_transporter/basic; #c:ingots/steel -> mekanism:ingot_steel > createbigcannons:steel_ingot > createnuclear:steel_ingot (+1); #c:circuits/basic -> mekanism:basic_control_circuit; #c:ingots/steel -> mekanism:ingot_steel > createbigcannons:steel_ingot > createnuclear:steel_ingot (+1)
+        [4] = { "mekanism:ingot_steel", "createbigcannons:steel_ingot", "createnuclear:steel_ingot", "tfmg:steel_ingot" },
+        [5] = "mekanism:basic_control_circuit",
+        [6] = { "mekanism:ingot_steel", "createbigcannons:steel_ingot", "createnuclear:steel_ingot", "tfmg:steel_ingot" },
+    },
     ["mekanism:energy_tablet"] = { -- mekanism:energy_tablet; #c:dusts/redstone -> minecraft:redstone; #c:ingots/gold -> minecraft:gold_ingot; #c:dusts/redstone -> minecraft:redstone; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:ingots/gold -> minecraft:gold_ingot; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:dusts/redstone -> minecraft:redstone; #c:ingots/gold -> minecraft:gold_ingot; #c:dusts/redstone -> minecraft:redstone
         [1] = "minecraft:redstone",
         [2] = "minecraft:gold_ingot",
