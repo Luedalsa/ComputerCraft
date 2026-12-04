@@ -6,7 +6,11 @@
         "~/.sklauncher/instances/gearfall/datapacks",
         "~/.sklauncher/instances/gearfall/kubejs"
     ],
-    "$prefer": { "#minecraft:logs_that_burn": ["ars_nouveau:red_archwood_log", "minecraft:oak_log"] },
+    "$prefer": {
+        "#minecraft:logs_that_burn": ["ars_nouveau:red_archwood_log", "minecraft:oak_log"],
+        "#c:rods/wooden": ["minecraft:stick"],
+        "#c:strings": ["minecraft:string"]
+    },
 
     "minecraft:stone_sword": { "stock": 1, "via": "crafting" },
     "minecraft:stone_hoe": { "stock": 1, "via": "crafting" },
@@ -18,6 +22,7 @@
     "minecraft:redstone_block": { "stock": 64, "via": "crafting" },
     "minecraft:netherite_ingot": { "stock": 16, "via": "crafting", "recipe": "minecraft:netherite_ingot" },
     "minecraft:nether_bricks": { "stock": 128, "via": "crafting" },
+    "minecraft:bow": { "stock": 1, "via": "crafting" },
 
     "minecraft:nether_brick": { "stock": 64, "via": "smelting" },
     "minecraft:charcoal": { "stock": 576, "via": "smelting" },
