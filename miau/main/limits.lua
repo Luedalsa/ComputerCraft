@@ -43,4 +43,5 @@ return {
     ["ars_nouveau:archwood_planks"]            = { min = 64, target = 64, output = 6 },
     ["sophisticatedbackpacks:upgrade_base"]    = { min = 4, target = 4, output = 1 },
     ["mechanical_botany:mechanical_insolator"] = { min = 4, target = 4, output = 1 },
+    ["mekanism:ingot_osmium"]                  = { min = 256, target = 256, output = 1 },
 }

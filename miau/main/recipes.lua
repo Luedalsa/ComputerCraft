@@ -232,6 +232,10 @@ local mixing = {
         ["create:zinc_ingot"] = 1,
         ["minecraft:copper_ingot"] = 1,
     },
+    ["mekanism:ingot_osmium"] = { -- create_mekanism_improvements:osmium_ingot
+        ["minecraft:iron_ingot"] = 1,
+        ["minecraft:lapis_lazuli"] = 2,
+    },
 }
 
 local seething = {
