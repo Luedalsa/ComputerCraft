@@ -6,7 +6,7 @@
 -- Uso:
 --   local crafter = autocrafter.new{
 --       stock_ticker = ...,  -- periferico con :stock()
---       request      = ...,  -- function(item, times) -> ok
+--       request      = ...,  -- function(item, times, picks) -> ok
 --       now          = ...,  -- function() -> segundos
 --   }
 --   crafter.check()
@@ -53,13 +53,27 @@ function M.new(deps)
                 local perPackage = ingredients.maxTimesPerPackage(item, base)
                 local times = math.min(needed, perPackage, byStock)
 
+                -- Elige el item de cada tag segun su lista de prioridad y el stock
+                local picks
+                if times > 0 then
+                    picks, limiting = ingredients.resolve(base, stock, times)
+                    if not picks then times = 0 end
+                end
+
                 if times > 0 then
                     warned[item] = nil
                     print(("[%s] %s: %d/%d -> paquete x%d (+%d)"):format(
                         registry[item].address, item, current, cfg.target,
                         times, times * cfg.output))
 
-                    local ok = request(item, times)
+                    -- Avisa cuando un tag no usa su primera opcion (respaldo)
+                    for _, g in ipairs(ingredients.groups(base)) do
+                        if g.options and picks[g.key] ~= g.options[1] then
+                            print(("  %s -> %s"):format(g.label, picks[g.key]))
+                        end
+                    end
+
+                    local ok = request(item, times, picks)
                     if ok ~= false then
                         pending[item] = { expected = current + times * cfg.output, time = t }
                     else

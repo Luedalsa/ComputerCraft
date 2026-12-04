@@ -1,8 +1,10 @@
 -- recipes.lua
 -- GENERADO por tools/gen-catalog.mjs a partir de tools/want.json. No editar a mano:
 -- los cambios se pierden al regenerar. Edita want.json y ejecuta: node tools/gen-catalog.mjs
---   crafting: ORDENADAS    -> [slot] = item (los vacios se llenan con relleno)
+--   crafting: ORDENADAS    -> [slot] = item | { lista de prioridad } (los vacios se llenan con relleno)
 --   resto:    NO ORDENADAS -> [item_resultado] = { [ingrediente] = cantidad por operacion }
+--   tag (#...): lista de prioridad; se usa el primer item que alcance y, si no, el siguiente:
+--     crafting: [slot] = { "mod:a", "mod:b" }    resto: ["#tag"] = { count = n, items = { "mod:a", "mod:b" } }
 
 local crafting = {
     ["advancedperipherals:inventory_manager"] = { -- advancedperipherals:inventory_manager; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot
@@ -16,9 +18,9 @@ local crafting = {
         [8] = "minecraft:chest",
         [9] = "minecraft:iron_ingot",
     },
-    ["advancedperipherals:memory_card"] = { -- advancedperipherals:memory_card; #c:ingots/iron -> minecraft:iron_ingot; #c:glass_blocks/cheap -> minecraft:glass (18 candidatos); #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/gold -> minecraft:gold_ingot
+    ["advancedperipherals:memory_card"] = { -- advancedperipherals:memory_card; #c:ingots/iron -> minecraft:iron_ingot; #c:glass_blocks/cheap -> minecraft:glass > minecraft:white_stained_glass > minecraft:orange_stained_glass (+15); #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/gold -> minecraft:gold_ingot
         [1] = "minecraft:iron_ingot",
-        [2] = "minecraft:glass",
+        [2] = { "minecraft:glass", "minecraft:white_stained_glass", "minecraft:orange_stained_glass", "minecraft:magenta_stained_glass", "minecraft:light_blue_stained_glass", "minecraft:yellow_stained_glass", "minecraft:lime_stained_glass", "minecraft:pink_stained_glass", "minecraft:gray_stained_glass", "minecraft:light_gray_stained_glass", "minecraft:cyan_stained_glass", "minecraft:purple_stained_glass", "minecraft:blue_stained_glass", "minecraft:brown_stained_glass", "minecraft:green_stained_glass", "minecraft:red_stained_glass", "minecraft:black_stained_glass", "aether:quicksoil_glass" },
         [3] = "minecraft:iron_ingot",
         [4] = "minecraft:iron_ingot",
         [5] = "minecraft:observer",
@@ -132,16 +134,16 @@ local crafting = {
         [7] = "minecraft:gold_ingot",
         [8] = "minecraft:gold_ingot",
     },
-    ["minecraft:observer"] = { -- minecraft:observer; #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos); #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos); #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos); #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos); #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos); #minecraft:stone_crafting_materials -> minecraft:cobblestone (11 candidatos)
-        [1] = "minecraft:cobblestone",
-        [2] = "minecraft:cobblestone",
-        [3] = "minecraft:cobblestone",
+    ["minecraft:observer"] = { -- minecraft:observer; #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5)
+        [1] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [2] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [3] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
         [4] = "minecraft:redstone",
         [5] = "minecraft:redstone",
         [6] = "minecraft:quartz",
-        [7] = "minecraft:cobblestone",
-        [8] = "minecraft:cobblestone",
-        [9] = "minecraft:cobblestone",
+        [7] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [8] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [9] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
     },
     ["minecraft:redstone_block"] = { -- minecraft:redstone_block
         [1] = "minecraft:redstone",
@@ -154,27 +156,27 @@ local crafting = {
         [8] = "minecraft:redstone",
         [9] = "minecraft:redstone",
     },
-    ["minecraft:stone_hoe"] = { -- minecraft:stone_hoe; #minecraft:stone_tool_materials -> minecraft:cobblestone (10 candidatos); #minecraft:stone_tool_materials -> minecraft:cobblestone (10 candidatos); #c:rods/wooden -> minecraft:stick (2 candidatos); #c:rods/wooden -> minecraft:stick (2 candidatos)
-        [1] = "minecraft:cobblestone",
-        [2] = "minecraft:cobblestone",
-        [5] = "minecraft:stick",
-        [8] = "minecraft:stick",
+    ["minecraft:stone_hoe"] = { -- minecraft:stone_hoe; #minecraft:stone_tool_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+4); #minecraft:stone_tool_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+4); #c:rods/wooden -> minecraft:stick > aether:skyroot_stick; #c:rods/wooden -> minecraft:stick > aether:skyroot_stick
+        [1] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite" },
+        [2] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite" },
+        [5] = { "minecraft:stick", "aether:skyroot_stick" },
+        [8] = { "minecraft:stick", "aether:skyroot_stick" },
     },
-    ["minecraft:stone_sword"] = { -- minecraft:stone_sword; #minecraft:stone_tool_materials -> minecraft:cobblestone (10 candidatos); #minecraft:stone_tool_materials -> minecraft:cobblestone (10 candidatos); #c:rods/wooden -> minecraft:stick (2 candidatos)
-        [2] = "minecraft:cobblestone",
-        [5] = "minecraft:cobblestone",
-        [8] = "minecraft:stick",
+    ["minecraft:stone_sword"] = { -- minecraft:stone_sword; #minecraft:stone_tool_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+4); #minecraft:stone_tool_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+4); #c:rods/wooden -> minecraft:stick > aether:skyroot_stick
+        [2] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite" },
+        [5] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite" },
+        [8] = { "minecraft:stick", "aether:skyroot_stick" },
     },
-    ["sophisticatedbackpacks:upgrade_base"] = { -- sophisticatedbackpacks:upgrade_base; #c:strings -> minecraft:string (2 candidatos); #c:ingots/iron -> minecraft:iron_ingot; #c:strings -> minecraft:string (2 candidatos); #c:ingots/iron -> minecraft:iron_ingot; #c:leathers -> minecraft:leather (2 candidatos); #c:ingots/iron -> minecraft:iron_ingot; #c:strings -> minecraft:string (2 candidatos); #c:ingots/iron -> minecraft:iron_ingot; #c:strings -> minecraft:string (2 candidatos)
-        [1] = "minecraft:string",
+    ["sophisticatedbackpacks:upgrade_base"] = { -- sophisticatedbackpacks:upgrade_base; #c:strings -> minecraft:string > tfmg:synthetic_string; #c:ingots/iron -> minecraft:iron_ingot; #c:strings -> minecraft:string > tfmg:synthetic_string; #c:ingots/iron -> minecraft:iron_ingot; #c:leathers -> minecraft:leather > tfmg:synthetic_leather; #c:ingots/iron -> minecraft:iron_ingot; #c:strings -> minecraft:string > tfmg:synthetic_string; #c:ingots/iron -> minecraft:iron_ingot; #c:strings -> minecraft:string > tfmg:synthetic_string
+        [1] = { "minecraft:string", "tfmg:synthetic_string" },
         [2] = "minecraft:iron_ingot",
-        [3] = "minecraft:string",
+        [3] = { "minecraft:string", "tfmg:synthetic_string" },
         [4] = "minecraft:iron_ingot",
-        [5] = "minecraft:leather",
+        [5] = { "minecraft:leather", "tfmg:synthetic_leather" },
         [6] = "minecraft:iron_ingot",
-        [7] = "minecraft:string",
+        [7] = { "minecraft:string", "tfmg:synthetic_string" },
         [8] = "minecraft:iron_ingot",
-        [9] = "minecraft:string",
+        [9] = { "minecraft:string", "tfmg:synthetic_string" },
     },
     ["trading_floor:trading_depot"] = { -- trading_floor:trading_depot
         [4] = "create:electron_tube",

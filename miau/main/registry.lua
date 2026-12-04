@@ -8,6 +8,14 @@ local processors = require("processors")
 
 local GRID_SLOTS = config.GRID_SLOTS
 
+-- Un tag es una lista de prioridad: tabla no vacia de nombres de item
+local function assertItemList(list, where)
+    assert(type(list) == "table" and #list > 0, "Lista de prioridad vacia en " .. where)
+    for _, name in ipairs(list) do
+        assert(type(name) == "string", "Item invalido en la lista de prioridad de " .. where)
+    end
+end
+
 local registry = {}
 
 for _, proc in pairs(processors) do
@@ -18,13 +26,23 @@ for _, proc in pairs(processors) do
             for slot, name in pairs(recipe) do
                 assert(type(slot) == "number" and slot >= 1 and slot <= GRID_SLOTS,
                     ("Slot inválido %s en %s"):format(tostring(slot), item))
-                assert(type(name) == "string", "Ingrediente inválido en " .. item)
+                if type(name) == "table" then
+                    assertItemList(name, item)
+                else
+                    assert(type(name) == "string", "Ingrediente inválido en " .. item)
+                end
             end
         else
             local n = 0
-            for name, count in pairs(recipe) do
-                assert(type(count) == "number" and count > 0,
-                    ("Cantidad inválida de %s en %s"):format(name, item))
+            for name, value in pairs(recipe) do
+                if type(value) == "table" then
+                    assert(type(value.count) == "number" and value.count > 0,
+                        ("Cantidad inválida de %s en %s"):format(name, item))
+                    assertItemList(value.items, item)
+                else
+                    assert(type(value) == "number" and value > 0,
+                        ("Cantidad inválida de %s en %s"):format(name, item))
+                end
                 n = n + 1
             end
             assert(n > 0 and n <= GRID_SLOTS, "Número de ingredientes inválido en " .. item)

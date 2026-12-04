@@ -1,6 +1,11 @@
 -- processors.lua
 -- Define cada tipo de procesador: su direccion de red, su tabla de recetas
 -- y como construir la lista de ingredientes base de una receta.
+--
+-- Ingrediente normalizado (lo que devuelve build):
+--   fijo: { name, key = name, label, count }
+--   tag:  { options, key, label, count }   options = lista de prioridad de items;
+--         el primero es el preferido y los siguientes son respaldo.
 
 local config = require("config")
 local recipes = require("recipes")
@@ -8,21 +13,38 @@ local recipes = require("recipes")
 local GRID_SLOTS = config.GRID_SLOTS
 local FILLER = config.FILLER
 
--- Recetas ordenadas (crafting): 9 slots, los vacios se llenan con relleno
+-- spec string -> item fijo; spec tabla -> tag (lista de prioridad)
+local function make(spec, count, label)
+    if type(spec) == "table" then
+        local first = spec[1]
+        return {
+            options = spec,
+            key = "#" .. table.concat(spec, "|"), -- el mismo tag en varios slots forma un solo grupo
+            label = label or (#spec > 1 and ("%s (+%d)"):format(first, #spec - 1) or first),
+            count = count,
+        }
+    end
+    return { name = spec, key = spec, label = label or spec, count = count }
+end
+
+-- Recetas ordenadas (crafting): 9 slots, los vacios se llenan con relleno.
+-- Cada slot es un item o una lista de prioridad de items (tag).
 local function buildOrdered(recipe)
     local ingredients = {}
     for i = 1, GRID_SLOTS do
         if recipe[i] then
-            ingredients[i] = { name = recipe[i], count = 1 }
+            ingredients[i] = make(recipe[i], 1)
         else
             -- El relleno nunca se multiplica
-            ingredients[i] = { name = FILLER, count = 1, filler = true }
+            ingredients[i] = { name = FILLER, key = FILLER, label = FILLER, count = 1, filler = true }
         end
     end
     return ingredients
 end
 
--- Recetas no ordenadas: [ingrediente] = cantidad
+-- Recetas no ordenadas:
+--   [item]   = cantidad
+--   ["#tag"] = { count = cantidad, items = { lista de prioridad } }
 local function buildUnordered(recipe)
     local names = {}
     for name in pairs(recipe) do names[#names + 1] = name end
@@ -30,7 +52,12 @@ local function buildUnordered(recipe)
 
     local ingredients = {}
     for _, name in ipairs(names) do
-        ingredients[#ingredients + 1] = { name = name, count = recipe[name] }
+        local value = recipe[name]
+        if type(value) == "table" then
+            ingredients[#ingredients + 1] = make(value.items, value.count, name)
+        else
+            ingredients[#ingredients + 1] = make(name, value)
+        end
     end
     return ingredients
 end

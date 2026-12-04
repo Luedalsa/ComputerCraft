@@ -12,6 +12,13 @@
 //   --src: carpeta de mods, jar/zip suelto, datapack (zip o carpeta con data/) o
 //          carpeta con varios datapacks. Los ultimos sobreescriben a los primeros.
 //          Si se omite, se usa "$sources" de want.json.
+//
+// Tags (#c:ingots/iron, ...): cada ingrediente-tag se emite como LISTA DE PRIORIDAD de
+// items; en runtime se usa el primero que alcance y, si no, el siguiente.
+//   "pick": { "#tag": "mod:item" }           lista de un solo item (fuerza ese item)
+//   "pick": { "#tag": ["mod:a", "mod:b"] }   lista de prioridad explicita
+//   sin "pick": todos los items del tag, en el orden en que el tag los declara
+//   "$prefer" aplica lo mismo a todas las recetas; el "pick" de un item lo sobreescribe.
 
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
@@ -171,6 +178,14 @@ const enabled = (r) => (r["neoforge:conditions"] ?? []).every(condOk);
 
 // ---------------------------------------------------------------- ingredientes y resultados
 
+// Lista de prioridad de un tag: lo fijado en "pick" (string o lista) tal cual,
+// o todos los items del tag en su orden. Sin duplicados.
+function tagOptions(tag, pick) {
+    const forced = pick["#" + tag];
+    const list = forced === undefined ? tagItems(tag) : [].concat(forced);
+    return [...new Set(list)];
+}
+
 function resolveIng(ing, pick, notes) {
     if (ing == null) return null;
     if (Array.isArray(ing)) {
@@ -185,11 +200,12 @@ function resolveIng(ing, pick, notes) {
     if (ing.fluid || /fluid/.test(ing.type ?? "")) { notes.push("fluido ignorado"); return { skip: true }; }
     if (ing.item) return { name: ing.item, count: ing.count ?? 1 };
     if (ing.tag) {
-        const cands = tagItems(ing.tag);
-        const name = pick["#" + ing.tag] ?? cands[0];
-        if (!name) return null;
-        notes.push(`#${ing.tag} -> ${name}` + (cands.length > 1 && !pick["#" + ing.tag] ? ` (${cands.length} candidatos)` : ""));
-        return { name, count: ing.count ?? 1 };
+        const options = tagOptions(ing.tag, pick);
+        if (!options.length) return null;
+        const shown = options.slice(0, 3).join(" > ") + (options.length > 3 ? ` (+${options.length - 3})` : "");
+        notes.push(`#${ing.tag} -> ${shown}`);
+        // Un tag con un solo item es un ingrediente fijo
+        return { name: options[0], tag: ing.tag, options: options.length > 1 ? options : undefined, count: ing.count ?? 1 };
     }
     if (ing.ingredients) return resolveIng(ing.ingredients, pick, notes);
     return null;
@@ -216,6 +232,8 @@ function build(c, pick) {
         if (!x) throw new Error("ingrediente sin resolver: " + JSON.stringify(ing));
         return x;
     };
+    // Slot de crafteo: item fijo, o lista de prioridad si es un tag con varios items
+    const slotValue = (x) => x.options ?? x.name;
 
     if (c.kind === "crafting") {
         const slots = {};
@@ -224,11 +242,11 @@ function build(c, pick) {
             if (h > 3 || w > 3) throw new Error(`patron ${w}x${h} no cabe en 3x3`);
             const oy = h === 1 ? 1 : 0, ox = w === 1 ? 1 : 0;
             rows.forEach((row, y) => [...row].forEach((ch, x) => {
-                if (ch !== " ") slots[(y + oy) * 3 + x + ox + 1] = need(r.key[ch]).name;
+                if (ch !== " ") slots[(y + oy) * 3 + x + ox + 1] = slotValue(need(r.key[ch]));
             }));
         } else {
             if (r.ingredients.length > GRID_SLOTS) throw new Error("mas de 9 ingredientes");
-            r.ingredients.forEach((ing, i) => { slots[i + 1] = need(ing).name; });
+            r.ingredients.forEach((ing, i) => { slots[i + 1] = slotValue(need(ing)); });
         }
         return { slots, notes };
     }
@@ -237,7 +255,13 @@ function build(c, pick) {
     for (const ing of r.ingredients ?? (r.ingredient ? [r.ingredient] : [])) {
         const x = need(ing);
         if (x.skip) continue;
-        inputs[x.name] = (inputs[x.name] ?? 0) + x.count;
+        if (x.options) {
+            // Tag con varios items: clave "#tag", cantidad y lista de prioridad
+            const key = "#" + x.tag;
+            inputs[key] = { count: (inputs[key]?.count ?? 0) + x.count, items: x.options };
+        } else {
+            inputs[x.name] = (inputs[x.name] ?? 0) + x.count;
+        }
     }
     const n = Object.keys(inputs).length;
     if (n === 0) throw new Error("sin ingredientes de item");
@@ -272,14 +296,17 @@ function candidates(item, w = {}) {
 // ---------------------------------------------------------------- salida Lua
 
 const q = (s) => JSON.stringify(s);
+const luaList = (a) => "{ " + a.map(q).join(", ") + " }";
 
 function emitRecipes(items) {
     let out = [
         "-- recipes.lua",
         "-- GENERADO por tools/gen-catalog.mjs a partir de tools/want.json. No editar a mano:",
         "-- los cambios se pierden al regenerar. Edita want.json y ejecuta: node tools/gen-catalog.mjs",
-        "--   crafting: ORDENADAS    -> [slot] = item (los vacios se llenan con relleno)",
+        "--   crafting: ORDENADAS    -> [slot] = item | { lista de prioridad } (los vacios se llenan con relleno)",
         "--   resto:    NO ORDENADAS -> [item_resultado] = { [ingrediente] = cantidad por operacion }",
+        "--   tag (#...): lista de prioridad; se usa el primer item que alcance y, si no, el siguiente:",
+        '--     crafting: [slot] = { "mod:a", "mod:b" }    resto: ["#tag"] = { count = n, items = { "mod:a", "mod:b" } }',
         "", "",
     ].join("\n");
     for (const k of ALL_KINDS) {
@@ -287,9 +314,14 @@ function emitRecipes(items) {
         for (const r of items.filter((x) => x.kind === k).sort((a, b) => a.item.localeCompare(b.item))) {
             out += `    [${q(r.item)}] = {${r.comment ? " -- " + r.comment : ""}\n`;
             if (k === "crafting") {
-                for (const s of Object.keys(r.slots).map(Number).sort((a, b) => a - b)) out += `        [${s}] = ${q(r.slots[s])},\n`;
+                for (const s of Object.keys(r.slots).map(Number).sort((a, b) => a - b)) out += `        [${s}] = ${Array.isArray(r.slots[s]) ? luaList(r.slots[s]) : q(r.slots[s])},\n`;
             } else {
-                for (const n of Object.keys(r.inputs).sort()) out += `        [${q(n)}] = ${r.inputs[n]},\n`;
+                for (const n of Object.keys(r.inputs).sort()) {
+                    const v = r.inputs[n];
+                    out += typeof v === "object"
+                        ? `        [${q(n)}] = { count = ${v.count}, items = ${luaList(v.items)} },\n`
+                        : `        [${q(n)}] = ${v},\n`;
+                }
             }
             out += "    },\n";
         }
@@ -333,7 +365,9 @@ function main() {
             let desc;
             try {
                 const b = build(c, want.$prefer ?? {});
-                const ins = b.slots ? Object.entries(b.slots).map(([s, n]) => `${s}:${n}`) : Object.entries(b.inputs).map(([n, k]) => `${k}x ${n}`);
+                const ins = b.slots
+                    ? Object.entries(b.slots).map(([s, n]) => `${s}:${[].concat(n).join("|")}`)
+                    : Object.entries(b.inputs).map(([n, k]) => typeof k === "object" ? `${k.count}x ${n}` : `${k}x ${n}`);
                 desc = ins.join(", ") + (b.notes.length ? `  [${b.notes.join("; ")}]` : "");
             } catch (e) { desc = "(no convertible: " + e.message + ")"; }
             console.log(`${c.kind.padEnd(9)} ${c.id}  -> x${outputOf(c, find)}\n          ${desc}`);
