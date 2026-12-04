@@ -11,6 +11,7 @@
         "#c:rods/wooden": ["minecraft:stick"],
         "#c:strings": ["minecraft:string"],
         "#c:cobblestones":  ["minecraft:cobblestone"],
+        "#minecraft:stone_crafting_materials":  ["minecraft:cobblestone"],
         "#minecraft:coals": ["minecraft:charcoal", "minecraft:coal"]
     },
 
