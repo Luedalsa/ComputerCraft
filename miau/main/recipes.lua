@@ -83,6 +83,13 @@ local crafting = {
     ["create:brass_nugget"] = { -- create:crafting/materials/brass_nugget_from_decompacting; #c:ingots/brass -> create:brass_ingot
         [1] = "create:brass_ingot",
     },
+    ["create:cart_assembler"] = { -- create:crafting/kinetics/cart_assembler; #c:dusts/redstone -> minecraft:redstone; #minecraft:logs -> minecraft:dark_oak_log > minecraft:dark_oak_wood > minecraft:stripped_dark_oak_log (+71); #minecraft:logs -> minecraft:dark_oak_log > minecraft:dark_oak_wood > minecraft:stripped_dark_oak_log (+71)
+        [1] = "create:andesite_alloy",
+        [2] = "minecraft:redstone",
+        [3] = "create:andesite_alloy",
+        [4] = { "minecraft:dark_oak_log", "minecraft:dark_oak_wood", "minecraft:stripped_dark_oak_log", "minecraft:stripped_dark_oak_wood", "minecraft:oak_log", "minecraft:oak_wood", "minecraft:stripped_oak_log", "minecraft:stripped_oak_wood", "minecraft:acacia_log", "minecraft:acacia_wood", "minecraft:stripped_acacia_log", "minecraft:stripped_acacia_wood", "minecraft:birch_log", "minecraft:birch_wood", "minecraft:stripped_birch_log", "minecraft:stripped_birch_wood", "minecraft:jungle_log", "minecraft:jungle_wood", "minecraft:stripped_jungle_log", "minecraft:stripped_jungle_wood", "minecraft:spruce_log", "minecraft:spruce_wood", "minecraft:stripped_spruce_log", "minecraft:stripped_spruce_wood", "minecraft:mangrove_log", "minecraft:mangrove_wood", "minecraft:stripped_mangrove_log", "minecraft:stripped_mangrove_wood", "minecraft:cherry_log", "minecraft:cherry_wood", "minecraft:stripped_cherry_log", "minecraft:stripped_cherry_wood", "minecraft:pale_oak_log", "minecraft:pale_oak_wood", "minecraft:stripped_pale_oak_log", "minecraft:stripped_pale_oak_wood", "minecraft:poplar_log", "minecraft:poplar_wood", "minecraft:stripped_poplar_log", "minecraft:stripped_poplar_wood", "aether:skyroot_log", "aether:skyroot_wood", "aether:stripped_skyroot_log", "aether:stripped_skyroot_wood", "aether:golden_oak_log", "aether:golden_oak_wood", "ars_elemental:yellow_archwood_log", "ars_elemental:yellow_archwood", "ars_elemental:stripped_yellow_archwood", "ars_elemental:stripped_yellow_archwood_log", "ars_nouveau:red_archwood_log", "ars_nouveau:blue_archwood_log", "ars_nouveau:purple_archwood_log", "ars_nouveau:green_archwood_log", "ars_nouveau:red_archwood_wood", "ars_nouveau:blue_archwood_wood", "ars_nouveau:green_archwood_wood", "ars_nouveau:purple_archwood_wood", "ars_nouveau:stripped_blue_archwood_log", "ars_nouveau:stripped_blue_archwood_wood", "ars_nouveau:stripped_green_archwood_log", "ars_nouveau:stripped_green_archwood_wood", "ars_nouveau:stripped_red_archwood_log", "ars_nouveau:stripped_red_archwood_wood", "ars_nouveau:stripped_purple_archwood_log", "ars_nouveau:stripped_purple_archwood_wood", "minecraft:crimson_stem", "minecraft:stripped_crimson_stem", "minecraft:crimson_hyphae", "minecraft:stripped_crimson_hyphae", "minecraft:warped_stem", "minecraft:stripped_warped_stem", "minecraft:warped_hyphae", "minecraft:stripped_warped_hyphae" },
+        [6] = { "minecraft:dark_oak_log", "minecraft:dark_oak_wood", "minecraft:stripped_dark_oak_log", "minecraft:stripped_dark_oak_wood", "minecraft:oak_log", "minecraft:oak_wood", "minecraft:stripped_oak_log", "minecraft:stripped_oak_wood", "minecraft:acacia_log", "minecraft:acacia_wood", "minecraft:stripped_acacia_log", "minecraft:stripped_acacia_wood", "minecraft:birch_log", "minecraft:birch_wood", "minecraft:stripped_birch_log", "minecraft:stripped_birch_wood", "minecraft:jungle_log", "minecraft:jungle_wood", "minecraft:stripped_jungle_log", "minecraft:stripped_jungle_wood", "minecraft:spruce_log", "minecraft:spruce_wood", "minecraft:stripped_spruce_log", "minecraft:stripped_spruce_wood", "minecraft:mangrove_log", "minecraft:mangrove_wood", "minecraft:stripped_mangrove_log", "minecraft:stripped_mangrove_wood", "minecraft:cherry_log", "minecraft:cherry_wood", "minecraft:stripped_cherry_log", "minecraft:stripped_cherry_wood", "minecraft:pale_oak_log", "minecraft:pale_oak_wood", "minecraft:stripped_pale_oak_log", "minecraft:stripped_pale_oak_wood", "minecraft:poplar_log", "minecraft:poplar_wood", "minecraft:stripped_poplar_log", "minecraft:stripped_poplar_wood", "aether:skyroot_log", "aether:skyroot_wood", "aether:stripped_skyroot_log", "aether:stripped_skyroot_wood", "aether:golden_oak_log", "aether:golden_oak_wood", "ars_elemental:yellow_archwood_log", "ars_elemental:yellow_archwood", "ars_elemental:stripped_yellow_archwood", "ars_elemental:stripped_yellow_archwood_log", "ars_nouveau:red_archwood_log", "ars_nouveau:blue_archwood_log", "ars_nouveau:purple_archwood_log", "ars_nouveau:green_archwood_log", "ars_nouveau:red_archwood_wood", "ars_nouveau:blue_archwood_wood", "ars_nouveau:green_archwood_wood", "ars_nouveau:purple_archwood_wood", "ars_nouveau:stripped_blue_archwood_log", "ars_nouveau:stripped_blue_archwood_wood", "ars_nouveau:stripped_green_archwood_log", "ars_nouveau:stripped_green_archwood_wood", "ars_nouveau:stripped_red_archwood_log", "ars_nouveau:stripped_red_archwood_wood", "ars_nouveau:stripped_purple_archwood_log", "ars_nouveau:stripped_purple_archwood_wood", "minecraft:crimson_stem", "minecraft:stripped_crimson_stem", "minecraft:crimson_hyphae", "minecraft:stripped_crimson_hyphae", "minecraft:warped_stem", "minecraft:stripped_warped_stem", "minecraft:warped_hyphae", "minecraft:stripped_warped_hyphae" },
+    },
     ["create:deployer"] = { -- create:crafting/kinetics/deployer
         [2] = "create:electron_tube",
         [5] = "create:andesite_casing",
@@ -112,6 +119,13 @@ local crafting = {
         [5] = "create:copper_sheet",
         [6] = "create:copper_sheet",
         [8] = "minecraft:redstone",
+    },
+    ["create:wrench"] = { -- create:crafting/kinetics/wrench; #c:plates/gold -> create:golden_sheet; #c:plates/gold -> create:golden_sheet; #c:plates/gold -> create:golden_sheet; #c:rods/wooden -> minecraft:stick
+        [1] = "create:golden_sheet",
+        [2] = "create:golden_sheet",
+        [4] = "create:golden_sheet",
+        [5] = "create:cogwheel",
+        [8] = "minecraft:stick",
     },
     ["mechanical_botany:mechanical_insolator"] = { -- mechanical_botany:mechanical_insolator; #minecraft:dirt -> minecraft:dirt > minecraft:grass_block > minecraft:podzol (+74)
         [2] = { "minecraft:dirt", "minecraft:grass_block", "minecraft:podzol", "minecraft:coarse_dirt", "minecraft:mycelium", "minecraft:rooted_dirt", "minecraft:moss_block", "minecraft:mud", "minecraft:muddy_mangrove_roots", "minecraft:pale_moss_block", "chipped:dirt_bricks", "chipped:dirt_mini_tiles", "chipped:dirt_pillar", "chipped:dirt_pillar_top", "chipped:dirt_scales", "chipped:angry_dirt", "chipped:blank_dirt_carving", "chipped:carved_dirt", "chipped:checkered_dirt_tiles", "chipped:cobbled_dirt", "chipped:cracked_dirt_bricks", "chipped:cracked_disordered_dirt_bricks", "chipped:cracked_flat_dirt_tiles", "chipped:creeper_dirt_carving", "chipped:crying_dirt", "chipped:cut_blank_dirt", "chipped:glad_dirt", "chipped:duh_dirt", "chipped:engraved_dirt", "chipped:eroded_dirt", "chipped:etched_dirt_bricks", "chipped:flat_dirt_tiles", "chipped:inlayed_dirt", "chipped:inscribed_dirt", "chipped:layed_dirt_bricks", "chipped:loded_dirt", "chipped:offset_dirt_bricks", "chipped:pillar_dirt_bricks", "chipped:prismal_dirt_remnants", "chipped:rough_dirt", "chipped:rounded_dirt_bricks", "chipped:runic_carved_dirt", "chipped:sad_dirt", "chipped:sanded_dirt", "chipped:small_dirt_bricks", "chipped:smooth_inlayed_dirt", "chipped:smooth_ringed_dirt", "chipped:smoothed_double_inlayed_dirt", "chipped:spider_dirt_carving", "chipped:spiraled_dirt", "chipped:stacked_dirt_bricks", "chipped:tiled_dirt", "chipped:tiny_dirt_bricks", "chipped:tiny_layered_dirt_bricks", "chipped:tiny_layered_dirt_slabs", "chipped:trodden_dirt", "chipped:unamused_dirt", "chipped:vertical_cut_dirt", "chipped:vertical_disordered_dirt_bricks", "chipped:weathered_dirt", "chipped:bordered_dirt", "chipped:brick_bordered_dirt", "chipped:cut_dirt_column", "chipped:edged_dirt_bricks", "chipped:overlapping_dirt_tiles", "chipped:polished_dirt", "chipped:smooth_dirt_column", "chipped:thick_inlayed_dirt", "chipped:tiled_dirt_column", "chipped:tiled_bordered_dirt", "chipped:tiny_brick_bordered_dirt", "chipped:curly_dirt_pillar", "chipped:fine_dirt_pillar", "chipped:ornate_dirt_pillar", "chipped:simple_dirt_pillar", "chipped:massive_dirt_bricks", "mechanical_botany:compost_block" },
@@ -165,6 +179,17 @@ local crafting = {
         [5] = "mekanism:basic_control_circuit",
         [6] = { "mekanism:ingot_steel", "createbigcannons:steel_ingot", "createnuclear:steel_ingot", "tfmg:steel_ingot" },
     },
+    ["mekanism:crusher"] = { -- mekanism:crusher; #c:dusts/redstone -> minecraft:redstone; #c:circuits/basic -> mekanism:basic_control_circuit; #c:dusts/redstone -> minecraft:redstone; #c:buckets/lava -> minecraft:lava_bucket; #c:buckets/lava -> minecraft:lava_bucket; #c:dusts/redstone -> minecraft:redstone; #c:circuits/basic -> mekanism:basic_control_circuit; #c:dusts/redstone -> minecraft:redstone
+        [1] = "minecraft:redstone",
+        [2] = "mekanism:basic_control_circuit",
+        [3] = "minecraft:redstone",
+        [4] = "minecraft:lava_bucket",
+        [5] = "mekanism:steel_casing",
+        [6] = "minecraft:lava_bucket",
+        [7] = "minecraft:redstone",
+        [8] = "mekanism:basic_control_circuit",
+        [9] = "minecraft:redstone",
+    },
     ["mekanism:energy_tablet"] = { -- mekanism:energy_tablet; #c:dusts/redstone -> minecraft:redstone; #c:ingots/gold -> minecraft:gold_ingot; #c:dusts/redstone -> minecraft:redstone; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:ingots/gold -> minecraft:gold_ingot; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:dusts/redstone -> minecraft:redstone; #c:ingots/gold -> minecraft:gold_ingot; #c:dusts/redstone -> minecraft:redstone
         [1] = "minecraft:redstone",
         [2] = "minecraft:gold_ingot",
@@ -186,6 +211,17 @@ local crafting = {
         [7] = "minecraft:iron_ingot",
         [8] = "minecraft:furnace",
         [9] = "minecraft:iron_ingot",
+    },
+    ["mekanism:steel_casing"] = { -- mekanism:steel_casing; #c:ingots/steel -> mekanism:ingot_steel > createbigcannons:steel_ingot > createnuclear:steel_ingot (+1); #c:glass_blocks/cheap -> minecraft:glass > minecraft:white_stained_glass > minecraft:orange_stained_glass (+15); #c:ingots/steel -> mekanism:ingot_steel > createbigcannons:steel_ingot > createnuclear:steel_ingot (+1); #c:glass_blocks/cheap -> minecraft:glass > minecraft:white_stained_glass > minecraft:orange_stained_glass (+15); #c:ingots/osmium -> mekanism:ingot_osmium; #c:glass_blocks/cheap -> minecraft:glass > minecraft:white_stained_glass > minecraft:orange_stained_glass (+15); #c:ingots/steel -> mekanism:ingot_steel > createbigcannons:steel_ingot > createnuclear:steel_ingot (+1); #c:glass_blocks/cheap -> minecraft:glass > minecraft:white_stained_glass > minecraft:orange_stained_glass (+15); #c:ingots/steel -> mekanism:ingot_steel > createbigcannons:steel_ingot > createnuclear:steel_ingot (+1)
+        [1] = { "mekanism:ingot_steel", "createbigcannons:steel_ingot", "createnuclear:steel_ingot", "tfmg:steel_ingot" },
+        [2] = { "minecraft:glass", "minecraft:white_stained_glass", "minecraft:orange_stained_glass", "minecraft:magenta_stained_glass", "minecraft:light_blue_stained_glass", "minecraft:yellow_stained_glass", "minecraft:lime_stained_glass", "minecraft:pink_stained_glass", "minecraft:gray_stained_glass", "minecraft:light_gray_stained_glass", "minecraft:cyan_stained_glass", "minecraft:purple_stained_glass", "minecraft:blue_stained_glass", "minecraft:brown_stained_glass", "minecraft:green_stained_glass", "minecraft:red_stained_glass", "minecraft:black_stained_glass", "aether:quicksoil_glass" },
+        [3] = { "mekanism:ingot_steel", "createbigcannons:steel_ingot", "createnuclear:steel_ingot", "tfmg:steel_ingot" },
+        [4] = { "minecraft:glass", "minecraft:white_stained_glass", "minecraft:orange_stained_glass", "minecraft:magenta_stained_glass", "minecraft:light_blue_stained_glass", "minecraft:yellow_stained_glass", "minecraft:lime_stained_glass", "minecraft:pink_stained_glass", "minecraft:gray_stained_glass", "minecraft:light_gray_stained_glass", "minecraft:cyan_stained_glass", "minecraft:purple_stained_glass", "minecraft:blue_stained_glass", "minecraft:brown_stained_glass", "minecraft:green_stained_glass", "minecraft:red_stained_glass", "minecraft:black_stained_glass", "aether:quicksoil_glass" },
+        [5] = "mekanism:ingot_osmium",
+        [6] = { "minecraft:glass", "minecraft:white_stained_glass", "minecraft:orange_stained_glass", "minecraft:magenta_stained_glass", "minecraft:light_blue_stained_glass", "minecraft:yellow_stained_glass", "minecraft:lime_stained_glass", "minecraft:pink_stained_glass", "minecraft:gray_stained_glass", "minecraft:light_gray_stained_glass", "minecraft:cyan_stained_glass", "minecraft:purple_stained_glass", "minecraft:blue_stained_glass", "minecraft:brown_stained_glass", "minecraft:green_stained_glass", "minecraft:red_stained_glass", "minecraft:black_stained_glass", "aether:quicksoil_glass" },
+        [7] = { "mekanism:ingot_steel", "createbigcannons:steel_ingot", "createnuclear:steel_ingot", "tfmg:steel_ingot" },
+        [8] = { "minecraft:glass", "minecraft:white_stained_glass", "minecraft:orange_stained_glass", "minecraft:magenta_stained_glass", "minecraft:light_blue_stained_glass", "minecraft:yellow_stained_glass", "minecraft:lime_stained_glass", "minecraft:pink_stained_glass", "minecraft:gray_stained_glass", "minecraft:light_gray_stained_glass", "minecraft:cyan_stained_glass", "minecraft:purple_stained_glass", "minecraft:blue_stained_glass", "minecraft:brown_stained_glass", "minecraft:green_stained_glass", "minecraft:red_stained_glass", "minecraft:black_stained_glass", "aether:quicksoil_glass" },
+        [9] = { "mekanism:ingot_steel", "createbigcannons:steel_ingot", "createnuclear:steel_ingot", "tfmg:steel_ingot" },
     },
     ["mekanismgenerators:solar_generator"] = { -- mekanismgenerators:generator/solar; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:ingots/iron -> minecraft:iron_ingot; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:ingots/osmium -> mekanism:ingot_osmium; #c:ingots/osmium -> mekanism:ingot_osmium
         [1] = "mekanismgenerators:solar_panel",
@@ -279,6 +315,9 @@ local crafting = {
         [5] = "minecraft:iron_ingot",
         [6] = "minecraft:iron_ingot",
     },
+    ["minecraft:minecart"] = { -- create:crafting/kinetics/minecart_from_contraption_cart
+        [1] = "create:minecart_contraption",
+    },
     ["minecraft:nether_bricks"] = { -- minecraft:nether_bricks
         [1] = "minecraft:nether_brick",
         [2] = "minecraft:nether_brick",
@@ -314,6 +353,15 @@ local crafting = {
         [7] = "minecraft:cobblestone",
         [8] = "minecraft:cobblestone",
         [9] = "minecraft:cobblestone",
+    },
+    ["minecraft:rail"] = { -- mekanism:rails; #c:ingots/osmium -> mekanism:ingot_osmium; #c:ingots/osmium -> mekanism:ingot_osmium; #c:ingots/osmium -> mekanism:ingot_osmium; #c:rods/wooden -> minecraft:stick; #c:ingots/osmium -> mekanism:ingot_osmium; #c:ingots/osmium -> mekanism:ingot_osmium; #c:ingots/osmium -> mekanism:ingot_osmium
+        [1] = "mekanism:ingot_osmium",
+        [3] = "mekanism:ingot_osmium",
+        [4] = "mekanism:ingot_osmium",
+        [5] = "minecraft:stick",
+        [6] = "mekanism:ingot_osmium",
+        [7] = "mekanism:ingot_osmium",
+        [9] = "mekanism:ingot_osmium",
     },
     ["minecraft:redstone_block"] = { -- minecraft:redstone_block
         [1] = "minecraft:redstone",
