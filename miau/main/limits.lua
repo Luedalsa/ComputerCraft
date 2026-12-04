@@ -37,4 +37,5 @@ return {
     ["advancedperipherals:inventory_manager"] = { min = 4, target = 4, output = 1 },
     ["ars_nouveau:stripped_red_archwood_log"] = { min = 64, target = 64, output = 1 },
     ["ars_nouveau:archwood_planks"]           = { min = 64, target = 64, output = 6 },
+    ["sophisticatedbackpacks:upgrade_base"]   = { min = 4, target = 4, output = 1 },
 }

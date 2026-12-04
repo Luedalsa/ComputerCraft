@@ -47,5 +47,6 @@
     "advancedperipherals:inventory_manager": { "stock": 4, "via": "crafting", "pick": { "#c:chests": "minecraft:chest" } },
 
     "ars_nouveau:stripped_red_archwood_log": { "stock": 64, "manual": { "type": "sawing", "inputs": { "ars_nouveau:red_archwood_log": 1 }, "output": 1 } },
-    "ars_nouveau:archwood_planks": { "stock": 64, "via": "sawing", "recipe": "create:cutting/compat/ars_nouveau/stripped_red_archwood_log" }
+    "ars_nouveau:archwood_planks": { "stock": 64, "via": "sawing", "recipe": "create:cutting/compat/ars_nouveau/stripped_red_archwood_log" },
+    "sophisticatedbackpacks:upgrade_base": { "stock": 4, "via": "crafting" }
 }

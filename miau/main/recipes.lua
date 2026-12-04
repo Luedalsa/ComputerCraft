@@ -165,6 +165,17 @@ local crafting = {
         [5] = "minecraft:cobblestone",
         [8] = "minecraft:stick",
     },
+    ["sophisticatedbackpacks:upgrade_base"] = { -- sophisticatedbackpacks:upgrade_base; #c:strings -> minecraft:string (2 candidatos); #c:ingots/iron -> minecraft:iron_ingot; #c:strings -> minecraft:string (2 candidatos); #c:ingots/iron -> minecraft:iron_ingot; #c:leathers -> minecraft:leather (2 candidatos); #c:ingots/iron -> minecraft:iron_ingot; #c:strings -> minecraft:string (2 candidatos); #c:ingots/iron -> minecraft:iron_ingot; #c:strings -> minecraft:string (2 candidatos)
+        [1] = "minecraft:string",
+        [2] = "minecraft:iron_ingot",
+        [3] = "minecraft:string",
+        [4] = "minecraft:iron_ingot",
+        [5] = "minecraft:leather",
+        [6] = "minecraft:iron_ingot",
+        [7] = "minecraft:string",
+        [8] = "minecraft:iron_ingot",
+        [9] = "minecraft:string",
+    },
     ["trading_floor:trading_depot"] = { -- trading_floor:trading_depot
         [4] = "create:electron_tube",
         [5] = "create:depot",
