@@ -45,13 +45,14 @@ const KINDS = {
     "minecraft:smoking": "smoking",
     "minecraft:smelting": "smelting",
     "mekanism:metallurgic_infusing": "infusing",
+    "mekanism:crushing": "mekanism_crushing",
 };
 // Orden en el que se emiten los procesadores (processors.lua los referencia todos)
 const ALL_KINDS = ["crafting", "pressing", "mixing", "seething", "sanding", "washing",
-    "haunting", "smoking", "smelting", "crushing", "sawing", "infusing"];
+    "haunting", "smoking", "smelting", "crushing", "mekanism_crushing", "sawing", "infusing"];
 // Preferencia cuando varias recetas producen el mismo item: procesos primero y
 // crafteo al final (los crafteos suelen ser descompactaciones, p. ej. bloque -> lingotes)
-const PRIORITY = ["pressing", "mixing", "infusing", "crushing", "sawing", "washing", "haunting",
+const PRIORITY = ["pressing", "mixing", "infusing", "crushing", "mekanism_crushing", "sawing", "washing", "haunting",
     "smoking", "smelting", "sanding", "seething", "crafting"];
 
 // ---------------------------------------------------------------- argumentos
@@ -335,7 +336,9 @@ function build(c, pick) {
             inputs[x.name] = (inputs[x.name] ?? 0) + x.count;
         }
     };
-    for (const ing of r.ingredients ?? (r.ingredient ? [r.ingredient] : r.item_input ? [r.item_input] : [])) add(need(ing));
+    // ingredients: Minecraft/Create; ingredient: Create; item_input: Metallurgic Infuser;
+    // input: Mekanism (crushing, ...), con forma plana { count, item | tag }
+    for (const ing of r.ingredients ?? (r.ingredient ? [r.ingredient] : r.item_input ? [r.item_input] : r.input ? [r.input] : [])) add(need(ing));
     // Metallurgic Infuser: ademas del item hace falta el item que aporta el infuse type
     if (c.kind === "infusing") {
         if (r.per_tick_usage) throw new Error("per_tick_usage no soportado");
@@ -415,7 +418,8 @@ function emitRecipes(items) {
         }
         out += "}\n\n";
     }
-    return out + "return {\n" + ALL_KINDS.map((k) => `    ${k.padEnd(8)} = ${k},\n`).join("") + "}\n";
+    const pad = Math.max(...ALL_KINDS.map((k) => k.length));
+    return out + "return {\n" + ALL_KINDS.map((k) => `    ${k.padEnd(pad)} = ${k},\n`).join("") + "}\n";
 }
 
 function emitLimits(items) {

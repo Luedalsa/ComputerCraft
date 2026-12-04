@@ -43,6 +43,7 @@ return {
     ["create:cart_assembler"]                    = { min = 1, target = 1, output = 1 },
     ["create:wrench"]                            = { min = 1, target = 1, output = 1 },
     ["createnuclear:coal_dust"]                  = { min = 64, target = 64, output = 0.5 },
+    ["mekanism:dust_diamond"]                    = { min = 4, target = 4, output = 1 },
     ["trading_floor:trading_depot"]              = { min = 4, target = 4, output = 1 },
     ["create_iron_vaults:vault_upgrade_base"]    = { min = 64, target = 64, output = 2 },
     ["create_iron_vaults:iron_vault_upgrade"]    = { min = 1, target = 1, output = 1 },

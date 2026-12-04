@@ -58,6 +58,7 @@
     "create:wrench": { "stock": 1, "via": "crafting" },
 
     "createnuclear:coal_dust": { "stock": 64, "via": "crushing" },
+    "mekanism:dust_diamond": { "stock": 4, "via": "mekanism_crushing" },
 
     "trading_floor:trading_depot": { "stock": 4, "via": "crafting" },
 

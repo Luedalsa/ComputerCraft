@@ -73,6 +73,7 @@ return {
     smoking  = { recipes = recipes.smoking,  address = "miau.bulk.smoking",   build = buildUnordered, ordered = false },
     smelting = { recipes = recipes.smelting, address = "miau.bulk.smelting",  build = buildUnordered, ordered = false },
     crushing = { recipes = recipes.crushing, address = "miau.crushing",       build = buildUnordered, ordered = false },
+    mekanism_crushing = { recipes = recipes.mekanism_crushing, address = "miau.mekanism_crushing", build = buildUnordered, ordered = false },
     sawing   = { recipes = recipes.sawing,   address = "miau.sawing",         build = buildUnordered, ordered = false },
     infusing = { recipes = recipes.infusing, address = "miau.infusing",       build = buildUnordered, ordered = false },
 }

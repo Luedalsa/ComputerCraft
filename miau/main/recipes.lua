@@ -480,6 +480,12 @@ local crushing = {
     },
 }
 
+local mekanism_crushing = {
+    ["mekanism:dust_diamond"] = { -- mekanism:processing/diamond/to_dust; #c:gems/diamond -> minecraft:diamond
+        ["minecraft:diamond"] = 1,
+    },
+}
+
 local sawing = {
     ["ars_nouveau:archwood_planks"] = { -- create:cutting/compat/ars_nouveau/stripped_red_archwood_log; compound -> ars_nouveau:stripped_red_archwood_log
         ["ars_nouveau:stripped_red_archwood_log"] = 1,
@@ -505,16 +511,17 @@ local infusing = {
 }
 
 return {
-    crafting = crafting,
-    pressing = pressing,
-    mixing   = mixing,
-    seething = seething,
-    sanding  = sanding,
-    washing  = washing,
-    haunting = haunting,
-    smoking  = smoking,
-    smelting = smelting,
-    crushing = crushing,
-    sawing   = sawing,
-    infusing = infusing,
+    crafting          = crafting,
+    pressing          = pressing,
+    mixing            = mixing,
+    seething          = seething,
+    sanding           = sanding,
+    washing           = washing,
+    haunting          = haunting,
+    smoking           = smoking,
+    smelting          = smelting,
+    crushing          = crushing,
+    mekanism_crushing = mekanism_crushing,
+    sawing            = sawing,
+    infusing          = infusing,
 }
