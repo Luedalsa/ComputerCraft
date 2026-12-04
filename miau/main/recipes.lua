@@ -349,6 +349,9 @@ local smelting = {
 }
 
 local crushing = {
+    ["createnuclear:coal_dust"] = { -- createnuclear:crushing/coal; #minecraft:coals -> minecraft:charcoal > minecraft:coal
+        ["#minecraft:coals"] = { count = 1, items = { "minecraft:charcoal", "minecraft:coal" } },
+    },
     ["minecraft:netherite_scrap"] = { -- manual
         ["minecraft:nether_bricks"] = 100,
     },

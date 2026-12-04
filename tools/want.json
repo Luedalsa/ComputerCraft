@@ -9,7 +9,8 @@
     "$prefer": {
         "#minecraft:logs_that_burn": ["ars_nouveau:red_archwood_log", "minecraft:oak_log"],
         "#c:rods/wooden": ["minecraft:stick"],
-        "#c:strings": ["minecraft:string"]
+        "#c:strings": ["minecraft:string"],
+        "#minecraft:coals": ["minecraft:charcoal", "minecraft:coal"]
     },
 
     "minecraft:stone_sword": { "stock": 1, "via": "crafting" },
@@ -47,6 +48,8 @@
     "create:depot": { "stock": 4, "via": "crafting" },
     "create:brass_funnel": { "stock": 8, "via": "crafting" },
     "create:mechanical_pump": { "stock": 8, "via": "crafting" },
+
+    "createnuclear:coal_dust": { "stock": 64, "via": "crushing" },
 
     "trading_floor:trading_depot": { "stock": 4, "via": "crafting" },
 

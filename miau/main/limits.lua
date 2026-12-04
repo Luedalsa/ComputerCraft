@@ -36,6 +36,7 @@ return {
     ["create:depot"]                           = { min = 4, target = 4, output = 1 },
     ["create:brass_funnel"]                    = { min = 8, target = 8, output = 2 },
     ["create:mechanical_pump"]                 = { min = 8, target = 8, output = 1 },
+    ["createnuclear:coal_dust"]                = { min = 64, target = 64, output = 0.5 },
     ["trading_floor:trading_depot"]            = { min = 4, target = 4, output = 1 },
     ["create_iron_vaults:vault_upgrade_base"]  = { min = 64, target = 64, output = 2 },
     ["create_iron_vaults:iron_vault_upgrade"]  = { min = 1, target = 1, output = 1 },
