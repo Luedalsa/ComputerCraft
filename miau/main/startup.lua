@@ -5,6 +5,8 @@
 local autocrafter = require("autocrafter")
 local config = require("config")
 local devices = require("devices")
+local inventory = require("inventory")
+local limits = require("limits")
 local requester = require("requester")
 
 -- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
@@ -27,6 +29,25 @@ if shell and multishell then
     end
 else
     print("multishell no disponible: ejecuta barrel_unloader en otro computador")
+end
+
+-- Resumen inicial: items monitoreados (limits.lua) y contenido del stock ticker
+do
+    local monitored = 0
+    for _ in pairs(limits) do monitored = monitored + 1 end
+    print(("Items monitoreados: %d"):format(monitored))
+
+    local ok, stock = pcall(inventory.read, devices.stock_ticker)
+    if ok then
+        local kinds, total = 0, 0
+        for _, count in pairs(stock) do
+            kinds = kinds + 1
+            total = total + count
+        end
+        print(("Items en el stock ticker: %d tipos (%d unidades)"):format(kinds, total))
+    else
+        print("No se pudo leer el stock ticker: " .. tostring(stock))
+    end
 end
 
 local crafter = autocrafter.new({

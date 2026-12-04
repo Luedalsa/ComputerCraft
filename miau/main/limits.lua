@@ -46,4 +46,5 @@ return {
     ["mechanical_botany:mechanical_insolator"] = { min = 4, target = 4, output = 1 },
     ["mekanism:ingot_osmium"]                  = { min = 256, target = 256, output = 1 },
     ["mekanism:metallurgic_infuser"]           = { min = 1, target = 1, output = 1 },
+    ["computercraft:turtle_advanced"]          = { min = 1, target = 1, output = 1 },
 }
