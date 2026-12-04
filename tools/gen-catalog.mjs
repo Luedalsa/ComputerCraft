@@ -216,13 +216,21 @@ function ingredientOptions(ing, pick) {
     if (typeof ing === "string") return [ing];
     if (ing.item) return [ing.item];
     if (ing.tag) return tagOptions(ing.tag, pick);
+    if (ing.type === "neoforge:difference") {
+        const sub = new Set(ingredientOptions(ing.subtracted, pick));
+        return ingredientOptions(ing.base, pick).filter((n) => !sub.has(n));
+    }
+    if (ing.type === "neoforge:intersection") {
+        const sets = (ing.children ?? []).map((c) => new Set(ingredientOptions(c, pick)));
+        return ingredientOptions(ing.children?.[0], pick).filter((n) => sets.every((x) => x.has(n)));
+    }
     return ingredientOptions(ing.children ?? ing.ingredient ?? ing.ingredients, pick);
 }
 
 function firstTag(ing) {
     if (!ing || typeof ing !== "object") return undefined;
     if (Array.isArray(ing)) return ing.map(firstTag).find(Boolean);
-    return ing.tag ?? firstTag(ing.children ?? ing.ingredient ?? ing.ingredients);
+    return ing.tag ?? firstTag(ing.children ?? ing.ingredient ?? ing.ingredients ?? ing.base);
 }
 
 // Item que aporta el quimico (infuse type) de una receta del Metallurgic Infuser.
@@ -263,6 +271,13 @@ function resolveIng(ing, pick, notes) {
         notes.push(`#${ing.tag} -> ${shown}`);
         // Un tag con un solo item es un ingrediente fijo
         return { name: options[0], tag: ing.tag, options: options.length > 1 ? options : undefined, count: ing.count ?? 1 };
+    }
+    if (/^neoforge:(difference|intersection|compound)$/.test(ing.type ?? "") || ing.children) {
+        const options = ingredientOptions(ing, pick);
+        if (!options.length) return null;
+        const shown = options.slice(0, 3).join(" > ") + (options.length > 3 ? ` (+${options.length - 3})` : "");
+        notes.push(`${(ing.type ?? "compound").replace("neoforge:", "")} -> ${shown}`);
+        return { name: options[0], tag: firstTag(ing) ?? options[0], options: options.length > 1 ? options : undefined, count: ing.count ?? 1 };
     }
     if (ing.ingredients) return resolveIng(ing.ingredients, pick, notes);
     return null;

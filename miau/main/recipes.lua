@@ -209,6 +209,14 @@ local crafting = {
         [8] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
         [9] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
     },
+    ["minecraft:hopper"] = { -- minecraft:hopper; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; difference -> minecraft:chest > ars_nouveau:archwood_chest; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot
+        [1] = "minecraft:iron_ingot",
+        [3] = "minecraft:iron_ingot",
+        [4] = "minecraft:iron_ingot",
+        [5] = { "minecraft:chest", "ars_nouveau:archwood_chest" },
+        [6] = "minecraft:iron_ingot",
+        [8] = "minecraft:iron_ingot",
+    },
     ["minecraft:iron_bars"] = { -- minecraft:iron_bars; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot
         [1] = "minecraft:iron_ingot",
         [2] = "minecraft:iron_ingot",
@@ -350,7 +358,7 @@ local crushing = {
 }
 
 local sawing = {
-    ["ars_nouveau:archwood_planks"] = { -- create:cutting/compat/ars_nouveau/stripped_red_archwood_log
+    ["ars_nouveau:archwood_planks"] = { -- create:cutting/compat/ars_nouveau/stripped_red_archwood_log; compound -> ars_nouveau:stripped_red_archwood_log
         ["ars_nouveau:stripped_red_archwood_log"] = 1,
     },
     ["ars_nouveau:stripped_red_archwood_log"] = { -- manual
