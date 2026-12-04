@@ -43,6 +43,7 @@
     "create:stockpile_switch": { "stock": 4, "via": "crafting" },
     "create:depot": { "stock": 4, "via": "crafting" },
     "create:brass_funnel": { "stock": 8, "via": "crafting" },
+    "create:mechanical_pump": { "stock": 8, "via": "crafting" },
 
     "trading_floor:trading_depot": { "stock": 4, "via": "crafting" },
 
@@ -55,5 +56,6 @@
 
     "ars_nouveau:stripped_red_archwood_log": { "stock": 64, "manual": { "type": "sawing", "inputs": { "ars_nouveau:red_archwood_log": 1 }, "output": 1 } },
     "ars_nouveau:archwood_planks": { "stock": 64, "via": "sawing", "recipe": "create:cutting/compat/ars_nouveau/stripped_red_archwood_log" },
-    "sophisticatedbackpacks:upgrade_base": { "stock": 4, "via": "crafting" }
+    "sophisticatedbackpacks:upgrade_base": { "stock": 4, "via": "crafting" },
+    "mechanical_botany:mechanical_insolator": { "stock": 4, "via": "crafting" }
 }
