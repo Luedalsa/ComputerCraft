@@ -33,6 +33,7 @@ const GRID_SLOTS = 9;
 const KINDS = {
     "minecraft:crafting_shaped": "crafting",
     "minecraft:crafting_shapeless": "crafting",
+    "computercraft:transform_shaped": "crafting",
     "create:pressing": "pressing",
     "create:mixing": "mixing",
     "create:crushing": "crushing",
