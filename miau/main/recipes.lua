@@ -326,6 +326,10 @@ local mixing = {
         ["minecraft:iron_ingot"] = 1,
         ["minecraft:lapis_lazuli"] = 2,
     },
+    ["mekanism:ingot_steel"] = { -- manual
+        ["createnuclear:coal_dust"] = 1,
+        ["minecraft:iron_ingot"] = 1,
+    },
 }
 
 local seething = {

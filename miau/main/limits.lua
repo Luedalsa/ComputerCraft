@@ -49,6 +49,7 @@ return {
     ["sophisticatedbackpacks:upgrade_base"]    = { min = 4, target = 4, output = 1 },
     ["mechanical_botany:mechanical_insolator"] = { min = 4, target = 4, output = 1 },
     ["mekanism:ingot_osmium"]                  = { min = 256, target = 256, output = 1 },
+    ["mekanism:ingot_steel"]                   = { min = 64, target = 64, output = 1 },
     ["mekanism:metallurgic_infuser"]           = { min = 1, target = 1, output = 1 },
     ["mekanism:alloy_infused"]                 = { min = 16, target = 16, output = 1 },
     ["mekanism:basic_control_circuit"]         = { min = 16, target = 16, output = 1 },
