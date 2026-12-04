@@ -129,6 +129,17 @@ local crafting = {
         [8] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
         [9] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
     },
+    ["mekanism:advanced_logistical_transporter"] = { -- mekanism:transmitter/logistical_transporter/advanced; #mekanism:alloys/infused -> mekanism:alloy_infused
+        [1] = "mekanism:basic_logistical_transporter",
+        [2] = "mekanism:basic_logistical_transporter",
+        [3] = "mekanism:basic_logistical_transporter",
+        [4] = "mekanism:basic_logistical_transporter",
+        [5] = "mekanism:alloy_infused",
+        [6] = "mekanism:basic_logistical_transporter",
+        [7] = "mekanism:basic_logistical_transporter",
+        [8] = "mekanism:basic_logistical_transporter",
+        [9] = "mekanism:basic_logistical_transporter",
+    },
     ["mekanism:basic_bin"] = { -- mekanism:bin/basic; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #c:circuits/basic -> mekanism:basic_control_circuit; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:alloys/basic -> minecraft:redstone; #mekanism:alloys/basic -> minecraft:redstone; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5)
         [1] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
         [2] = "mekanism:basic_control_circuit",
