@@ -118,6 +118,16 @@ local crafting = {
         [5] = "create:copper_casing",
         [8] = "create:mechanical_pump",
     },
+    ["mekanism:basic_bin"] = { -- mekanism:bin/basic; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #c:circuits/basic -> mekanism:basic_control_circuit; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:alloys/basic -> minecraft:redstone; #mekanism:alloys/basic -> minecraft:redstone; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5)
+        [1] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [2] = "mekanism:basic_control_circuit",
+        [3] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [4] = "minecraft:redstone",
+        [6] = "minecraft:redstone",
+        [7] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [8] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [9] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+    },
     ["mekanism:energy_tablet"] = { -- mekanism:energy_tablet; #c:dusts/redstone -> minecraft:redstone; #c:ingots/gold -> minecraft:gold_ingot; #c:dusts/redstone -> minecraft:redstone; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:ingots/gold -> minecraft:gold_ingot; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:dusts/redstone -> minecraft:redstone; #c:ingots/gold -> minecraft:gold_ingot; #c:dusts/redstone -> minecraft:redstone
         [1] = "minecraft:redstone",
         [2] = "minecraft:gold_ingot",

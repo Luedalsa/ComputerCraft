@@ -74,6 +74,7 @@
     "mekanism:alloy_infused": { "stock": 16, "via": "infusing" },
     "mekanism:basic_control_circuit": { "stock": 16, "via": "infusing" },
     "mekanism:energy_tablet": { "stock": 1, "via": "crafting" },
+    "mekanism:basic_bin": { "stock": 1, "via": "crafting" },
 
     "mekanismgenerators:solar_panel": { "stock": 3, "via": "crafting" },
     "mekanismgenerators:solar_generator": { "stock": 1, "via": "crafting" },
