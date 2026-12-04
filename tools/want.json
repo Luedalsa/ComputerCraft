@@ -23,6 +23,7 @@
     "minecraft:netherite_ingot": { "stock": 16, "via": "crafting", "recipe": "minecraft:netherite_ingot" },
     "minecraft:nether_bricks": { "stock": 128, "via": "crafting" },
     "minecraft:bow": { "stock": 1, "via": "crafting" },
+    "minecraft:dispenser": { "stock": 1, "via": "crafting" },
 
     "minecraft:nether_brick": { "stock": 64, "via": "smelting" },
     "minecraft:charcoal": { "stock": 576, "via": "smelting" },
