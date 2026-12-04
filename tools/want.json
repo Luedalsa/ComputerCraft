@@ -24,6 +24,7 @@
     "minecraft:nether_bricks": { "stock": 128, "via": "crafting" },
     "minecraft:bow": { "stock": 1, "via": "crafting" },
     "minecraft:dispenser": { "stock": 1, "via": "crafting" },
+    "minecraft:furnace": { "stock": 1, "via": "crafting" },
 
     "minecraft:nether_brick": { "stock": 64, "via": "smelting" },
     "minecraft:charcoal": { "stock": 576, "via": "smelting" },
@@ -59,5 +60,6 @@
     "sophisticatedbackpacks:upgrade_base": { "stock": 4, "via": "crafting" },
     "mechanical_botany:mechanical_insolator": { "stock": 4, "via": "crafting" },
 
-    "mekanism:ingot_osmium": { "stock": 256, "via": "mixing" }
+    "mekanism:ingot_osmium": { "stock": 256, "via": "mixing" },
+    "mekanism:metallurgic_infuser": { "stock": 1, "via": "crafting" }
 }
