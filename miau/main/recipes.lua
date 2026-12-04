@@ -56,6 +56,11 @@ local crafting = {
         [6] = "create:brass_nugget",
         [8] = "create:brass_nugget",
     },
+    ["create:brass_funnel"] = { -- create:crafting/logistics/brass_funnel; #c:ingots/brass -> create:brass_ingot
+        [2] = "create:electron_tube",
+        [5] = "create:brass_ingot",
+        [8] = "minecraft:dried_kelp",
+    },
     ["create:brass_hand"] = { -- create:crafting/kinetics/brass_hand; #c:plates/brass -> create:brass_sheet; #c:plates/brass -> create:brass_sheet; #c:plates/brass -> create:brass_sheet; #c:plates/brass -> create:brass_sheet
         [2] = "create:andesite_alloy",
         [4] = "create:brass_sheet",

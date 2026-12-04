@@ -42,6 +42,7 @@
     "create:deployer": { "stock": 1, "via": "crafting" },
     "create:stockpile_switch": { "stock": 4, "via": "crafting" },
     "create:depot": { "stock": 4, "via": "crafting" },
+    "create:brass_funnel": { "stock": 8, "via": "crafting" },
 
     "trading_floor:trading_depot": { "stock": 4, "via": "crafting" },
 

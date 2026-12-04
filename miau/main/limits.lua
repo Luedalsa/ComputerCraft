@@ -31,6 +31,7 @@ return {
     ["create:deployer"]                       = { min = 1, target = 1, output = 1 },
     ["create:stockpile_switch"]               = { min = 4, target = 4, output = 1 },
     ["create:depot"]                          = { min = 4, target = 4, output = 1 },
+    ["create:brass_funnel"]                   = { min = 8, target = 8, output = 2 },
     ["trading_floor:trading_depot"]           = { min = 4, target = 4, output = 1 },
     ["create_iron_vaults:vault_upgrade_base"] = { min = 64, target = 64, output = 2 },
     ["create_iron_vaults:iron_vault_upgrade"] = { min = 1, target = 1, output = 1 },
