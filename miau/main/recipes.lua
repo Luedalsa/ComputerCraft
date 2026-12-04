@@ -232,6 +232,15 @@ local crafting = {
         [7] = "minecraft:gold_ingot",
         [8] = "minecraft:gold_ingot",
     },
+    ["minecraft:oak_sign"] = { -- minecraft:oak_sign; #c:rods/wooden -> minecraft:stick
+        [1] = "minecraft:oak_planks",
+        [2] = "minecraft:oak_planks",
+        [3] = "minecraft:oak_planks",
+        [4] = "minecraft:oak_planks",
+        [5] = "minecraft:oak_planks",
+        [6] = "minecraft:oak_planks",
+        [8] = "minecraft:stick",
+    },
     ["minecraft:observer"] = { -- minecraft:observer; #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #minecraft:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5)
         [1] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
         [2] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
