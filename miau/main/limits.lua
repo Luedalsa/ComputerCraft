@@ -17,7 +17,7 @@ return {
     ["minecraft:nether_bricks"]                = { min = 128, target = 128, output = 1 },
     ["minecraft:bow"]                          = { min = 1, target = 1, output = 1 },
     ["minecraft:dispenser"]                    = { min = 1, target = 1, output = 1 },
-    ["minecraft:furnace"]                      = { min = 1, target = 1, output = 1 },
+    ["minecraft:furnace"]                      = { min = 2, target = 2, output = 1 },
     ["minecraft:nether_brick"]                 = { min = 64, target = 64, output = 1 },
     ["minecraft:charcoal"]                     = { min = 576, target = 576, output = 1 },
     ["minecraft:netherite_scrap"]              = { min = 8, target = 8, output = 1 },

@@ -24,7 +24,7 @@
     "minecraft:nether_bricks": { "stock": 128, "via": "crafting" },
     "minecraft:bow": { "stock": 1, "via": "crafting" },
     "minecraft:dispenser": { "stock": 1, "via": "crafting" },
-    "minecraft:furnace": { "stock": 1, "via": "crafting" },
+    "minecraft:furnace": { "stock": 2, "via": "crafting" },
 
     "minecraft:nether_brick": { "stock": 64, "via": "smelting" },
     "minecraft:charcoal": { "stock": 576, "via": "smelting" },
