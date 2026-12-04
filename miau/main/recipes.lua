@@ -118,6 +118,17 @@ local crafting = {
         [5] = "create:copper_casing",
         [8] = "create:mechanical_pump",
     },
+    ["mekanism:advanced_bin"] = { -- mekanism:bin/advanced; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #c:circuits/advanced -> mekanism:advanced_control_circuit; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:alloys/infused -> mekanism:alloy_infused; #mekanism:alloys/infused -> mekanism:alloy_infused; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5)
+        [1] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [2] = "mekanism:advanced_control_circuit",
+        [3] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [4] = "mekanism:alloy_infused",
+        [5] = "mekanism:basic_bin",
+        [6] = "mekanism:alloy_infused",
+        [7] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [8] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+        [9] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
+    },
     ["mekanism:basic_bin"] = { -- mekanism:bin/basic; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #c:circuits/basic -> mekanism:basic_control_circuit; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:alloys/basic -> minecraft:redstone; #mekanism:alloys/basic -> minecraft:redstone; #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5); #mekanism:stone_crafting_materials -> minecraft:cobblestone > minecraft:blackstone > minecraft:cobbled_deepslate (+5)
         [1] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
         [2] = "mekanism:basic_control_circuit",
@@ -409,6 +420,10 @@ local sawing = {
 }
 
 local infusing = {
+    ["mekanism:advanced_control_circuit"] = { -- mekanism:control_circuit/infused_advanced; #c:circuits/basic -> mekanism:basic_control_circuit; infusion mekanism:redstone 60 mB = 6x minecraft:redstone [mekanism:chemical_conversion/redstone/from_dust]
+        ["mekanism:basic_control_circuit"] = 1,
+        ["minecraft:redstone"] = 6,
+    },
     ["mekanism:alloy_infused"] = { -- mekanism:metallurgic_infusing/alloy/infused; #c:ingots/copper -> minecraft:copper_ingot; infusion mekanism:redstone 10 mB = 1x minecraft:redstone [mekanism:chemical_conversion/redstone/from_dust]
         ["minecraft:copper_ingot"] = 1,
         ["minecraft:redstone"] = 1,

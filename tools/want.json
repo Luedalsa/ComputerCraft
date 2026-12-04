@@ -74,8 +74,10 @@
     "mekanism:metallurgic_infuser": { "stock": 1, "via": "crafting" },
     "mekanism:alloy_infused": { "stock": 16, "via": "infusing" },
     "mekanism:basic_control_circuit": { "stock": 16, "via": "infusing" },
+    "mekanism:advanced_control_circuit": { "stock": 8, "via": "infusing" },
     "mekanism:energy_tablet": { "stock": 1, "via": "crafting" },
     "mekanism:basic_bin": { "stock": 1, "via": "crafting" },
+    "mekanism:advanced_bin": { "stock": 1, "via": "crafting" },
     "mekanism:basic_logistical_transporter": { "stock": 16, "via": "crafting" },
     "mekanism:basic_chemical_tank": { "stock": 4, "via": "crafting" },
 

@@ -34,6 +34,7 @@ const KINDS = {
     "minecraft:crafting_shaped": "crafting",
     "minecraft:crafting_shapeless": "crafting",
     "computercraft:transform_shaped": "crafting",
+    "mekanism:mek_data": "crafting",
     "create:pressing": "pressing",
     "create:mixing": "mixing",
     "create:crushing": "crushing",
@@ -309,7 +310,7 @@ function build(c, pick) {
 
     if (c.kind === "crafting") {
         const slots = {};
-        if (r.type === "minecraft:crafting_shaped") {
+        if (r.type === "minecraft:crafting_shaped" || r.type === "mekanism:mek_data") {
             const rows = r.pattern, h = rows.length, w = Math.max(...rows.map((s) => s.length));
             if (h > 3 || w > 3) throw new Error(`patron ${w}x${h} no cabe en 3x3`);
             const oy = h === 1 ? 1 : 0, ox = w === 1 ? 1 : 0;
