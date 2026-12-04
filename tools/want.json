@@ -48,6 +48,7 @@
     "create:depot": { "stock": 4, "via": "crafting" },
     "create:brass_funnel": { "stock": 8, "via": "crafting" },
     "create:mechanical_pump": { "stock": 8, "via": "crafting" },
+    "create:transmitter": { "stock": 8, "via": "crafting" },
 
     "createnuclear:coal_dust": { "stock": 64, "via": "crushing" },
 
