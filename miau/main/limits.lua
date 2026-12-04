@@ -56,6 +56,7 @@ return {
     ["mekanism:basic_control_circuit"]         = { min = 16, target = 16, output = 1 },
     ["mekanism:energy_tablet"]                 = { min = 1, target = 1, output = 1 },
     ["mekanism:basic_bin"]                     = { min = 1, target = 1, output = 1 },
+    ["mekanism:basic_chemical_tank"]           = { min = 4, target = 4, output = 1 },
     ["mekanismgenerators:solar_panel"]         = { min = 3, target = 3, output = 1 },
     ["mekanismgenerators:solar_generator"]     = { min = 1, target = 1, output = 1 },
     ["computercraft:turtle_advanced"]          = { min = 1, target = 1, output = 1 },

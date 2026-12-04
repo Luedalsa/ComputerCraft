@@ -128,6 +128,16 @@ local crafting = {
         [8] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
         [9] = { "minecraft:cobblestone", "minecraft:blackstone", "minecraft:cobbled_deepslate", "minecraft:end_stone", "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "aether:holystone" },
     },
+    ["mekanism:basic_chemical_tank"] = { -- mekanism:chemical_tank/basic; #mekanism:alloys/basic -> minecraft:redstone; #c:ingots/osmium -> mekanism:ingot_osmium; #mekanism:alloys/basic -> minecraft:redstone; #c:ingots/osmium -> mekanism:ingot_osmium; #c:ingots/osmium -> mekanism:ingot_osmium; #mekanism:alloys/basic -> minecraft:redstone; #c:ingots/osmium -> mekanism:ingot_osmium; #mekanism:alloys/basic -> minecraft:redstone
+        [1] = "minecraft:redstone",
+        [2] = "mekanism:ingot_osmium",
+        [3] = "minecraft:redstone",
+        [4] = "mekanism:ingot_osmium",
+        [6] = "mekanism:ingot_osmium",
+        [7] = "minecraft:redstone",
+        [8] = "mekanism:ingot_osmium",
+        [9] = "minecraft:redstone",
+    },
     ["mekanism:energy_tablet"] = { -- mekanism:energy_tablet; #c:dusts/redstone -> minecraft:redstone; #c:ingots/gold -> minecraft:gold_ingot; #c:dusts/redstone -> minecraft:redstone; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:ingots/gold -> minecraft:gold_ingot; #mekanism:alloys/infused -> mekanism:alloy_infused; #c:dusts/redstone -> minecraft:redstone; #c:ingots/gold -> minecraft:gold_ingot; #c:dusts/redstone -> minecraft:redstone
         [1] = "minecraft:redstone",
         [2] = "minecraft:gold_ingot",
