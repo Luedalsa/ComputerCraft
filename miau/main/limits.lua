@@ -47,6 +47,7 @@ return {
     ["mechanical_botany:mechanical_insolator"] = { min = 4, target = 4, output = 1 },
     ["mekanism:ingot_osmium"]                  = { min = 256, target = 256, output = 1 },
     ["mekanism:metallurgic_infuser"]           = { min = 1, target = 1, output = 1 },
+    ["mekanism:alloy_infused"]                 = { min = 16, target = 16, output = 1 },
     ["mekanism:energy_tablet"]                 = { min = 1, target = 1, output = 1 },
     ["mekanismgenerators:solar_panel"]         = { min = 3, target = 3, output = 1 },
     ["mekanismgenerators:solar_generator"]     = { min = 1, target = 1, output = 1 },

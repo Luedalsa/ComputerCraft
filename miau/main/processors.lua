@@ -74,4 +74,5 @@ return {
     smelting = { recipes = recipes.smelting, address = "miau.bulk.smelting",  build = buildUnordered, ordered = false },
     crushing = { recipes = recipes.crushing, address = "miau.crushing",       build = buildUnordered, ordered = false },
     sawing   = { recipes = recipes.sawing,   address = "miau.sawing",         build = buildUnordered, ordered = false },
+    infusing = { recipes = recipes.infusing, address = "miau.infusing",       build = buildUnordered, ordered = false },
 }

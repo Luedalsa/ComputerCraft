@@ -29,7 +29,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GRID_SLOTS = 9;
 
-// tipo de receta de Minecraft/Create -> procesador de miau (processors.lua)
+// tipo de receta de Minecraft/Create/Mekanism -> procesador de miau (processors.lua)
 const KINDS = {
     "minecraft:crafting_shaped": "crafting",
     "minecraft:crafting_shapeless": "crafting",
@@ -43,13 +43,14 @@ const KINDS = {
     "create:sandpaper_polishing": "sanding",
     "minecraft:smoking": "smoking",
     "minecraft:smelting": "smelting",
+    "mekanism:metallurgic_infusing": "infusing",
 };
 // Orden en el que se emiten los procesadores (processors.lua los referencia todos)
 const ALL_KINDS = ["crafting", "pressing", "mixing", "seething", "sanding", "washing",
-    "haunting", "smoking", "smelting", "crushing", "sawing"];
+    "haunting", "smoking", "smelting", "crushing", "sawing", "infusing"];
 // Preferencia cuando varias recetas producen el mismo item: procesos primero y
 // crafteo al final (los crafteos suelen ser descompactaciones, p. ej. bloque -> lingotes)
-const PRIORITY = ["pressing", "mixing", "crushing", "sawing", "washing", "haunting",
+const PRIORITY = ["pressing", "mixing", "infusing", "crushing", "sawing", "washing", "haunting",
     "smoking", "smelting", "sanding", "seething", "crafting"];
 
 // ---------------------------------------------------------------- argumentos
@@ -123,10 +124,12 @@ function loadPacks(src) {
 
 const RECIPE_RE = /^data\/([^/]+)\/recipes?\/(.+)\.json$/;
 const TAG_RE = /^data\/([^/]+)\/tags\/items?\/(.+)\.json$/;
+const CHEM_TAG_RE = /^data\/([^/]+)\/tags\/mekanism\/chemical\/(.+)\.json$/;
 const json = (pack, f) => JSON.parse(pack.read(f).toString("utf8").replace(/^\uFEFF/, ""));
 
 const recipesById = new Map();
 const tags = new Map();
+const chemTags = new Map(); // tags de quimicos de Mekanism (infuse types, gases...)
 const loaded = new Set(["minecraft", "neoforge"]); // mods / namespaces presentes
 
 function scan(packs) {
@@ -145,6 +148,12 @@ function scan(packs) {
                     const cur = t.replace ? [] : tags.get(id) ?? [];
                     cur.push(...(t.values ?? []));
                     tags.set(id, cur);
+                } else if ((m = CHEM_TAG_RE.exec(f))) {
+                    loaded.add(m[1]);
+                    const t = json(pack, f), id = `${m[1]}:${m[2]}`;
+                    const cur = t.replace ? [] : chemTags.get(id) ?? [];
+                    cur.push(...(t.values ?? []));
+                    chemTags.set(id, cur);
                 }
             } catch { /* json ilegible: se ignora esa receta/tag */ }
         }
@@ -160,6 +169,19 @@ function tagItems(id, seen = new Set()) {
         if (!val) continue;
         if (val.startsWith("#")) { out.push(...tagItems(val.slice(1), seen)); continue; }
         if (!val.includes(":")) val = "minecraft:" + val;
+        if (loaded.has(val.split(":")[0])) out.push(val);
+    }
+    return out;
+}
+
+function chemTagValues(id, seen = new Set()) {
+    if (seen.has(id)) return [];
+    seen.add(id);
+    const out = [];
+    for (const v of chemTags.get(id) ?? []) {
+        const val = typeof v === "string" ? v : v.id;
+        if (!val) continue;
+        if (val.startsWith("#")) { out.push(...chemTagValues(val.slice(1), seen)); continue; }
         if (loaded.has(val.split(":")[0])) out.push(val);
     }
     return out;
@@ -185,6 +207,40 @@ function tagOptions(tag, pick) {
     const forced = pick["#" + tag];
     const list = forced === undefined ? tagItems(tag) : [].concat(forced);
     return [...new Set(list)];
+}
+
+// Items posibles de un ingrediente (item, tag, compound...) como lista de prioridad
+function ingredientOptions(ing, pick) {
+    if (ing == null) return [];
+    if (Array.isArray(ing)) return [...new Set(ing.flatMap((a) => ingredientOptions(a, pick)))];
+    if (typeof ing === "string") return [ing];
+    if (ing.item) return [ing.item];
+    if (ing.tag) return tagOptions(ing.tag, pick);
+    return ingredientOptions(ing.children ?? ing.ingredient ?? ing.ingredients, pick);
+}
+
+function firstTag(ing) {
+    if (!ing || typeof ing !== "object") return undefined;
+    if (Array.isArray(ing)) return ing.map(firstTag).find(Boolean);
+    return ing.tag ?? firstTag(ing.children ?? ing.ingredient ?? ing.ingredients);
+}
+
+// Item que aporta el quimico (infuse type) de una receta del Metallurgic Infuser.
+// De las conversiones item -> quimico de Mekanism elige la de menos mB por item (el polvo,
+// p. ej.) para no desperdiciar, y calcula cuantos items hacen falta para la cantidad pedida.
+function infusionSource(ci, pick, notes) {
+    if (!ci || !(ci.amount > 0)) throw new Error("chemical_input no soportado: " + JSON.stringify(ci));
+    const wanted = ci.tag ? chemTagValues(ci.tag) : [ci.chemical ?? ci.id].filter(Boolean);
+    if (!wanted.length) throw new Error("chemical_input sin quimicos: " + JSON.stringify(ci));
+    const found = wanted.flatMap((chem) => (conversions.get(chem) ?? []).map((cv) => ({ chem, ...cv })));
+    if (!found.length) throw new Error(`ningun item aporta ${wanted.join("|")}`);
+    found.sort((a, b) => a.perItem - b.perItem || a.id.localeCompare(b.id));
+    const cv = found[0];
+    const options = ingredientOptions(cv.input, pick);
+    if (!options.length) throw new Error(`conversion ${cv.id}: sin items disponibles`);
+    const count = Math.ceil(ci.amount / cv.perItem);
+    notes.push(`infusion ${cv.chem} ${ci.amount} mB = ${count}x ${options[0]}${options.length > 1 ? ` (+${options.length - 1})` : ""} [${cv.id}]`);
+    return { name: options[0], tag: firstTag(cv.input) ?? options[0], options: options.length > 1 ? options : undefined, count };
 }
 
 function resolveIng(ing, pick, notes) {
@@ -213,7 +269,7 @@ function resolveIng(ing, pick, notes) {
 }
 
 function resultsOf(r) {
-    const src = r.results ?? r.result;
+    const src = r.results ?? r.result ?? r.output;
     const list = [];
     for (const x of Array.isArray(src) ? src : [src]) {
         if (!x) continue;
@@ -253,9 +309,8 @@ function build(c, pick) {
     }
 
     const inputs = {};
-    for (const ing of r.ingredients ?? (r.ingredient ? [r.ingredient] : [])) {
-        const x = need(ing);
-        if (x.skip) continue;
+    const add = (x) => {
+        if (x.skip) return;
         if (x.options) {
             // Tag con varios items: clave "#tag", cantidad y lista de prioridad
             const key = "#" + x.tag;
@@ -263,6 +318,12 @@ function build(c, pick) {
         } else {
             inputs[x.name] = (inputs[x.name] ?? 0) + x.count;
         }
+    };
+    for (const ing of r.ingredients ?? (r.ingredient ? [r.ingredient] : r.item_input ? [r.item_input] : [])) add(need(ing));
+    // Metallurgic Infuser: ademas del item hace falta el item que aporta el infuse type
+    if (c.kind === "infusing") {
+        if (r.per_tick_usage) throw new Error("per_tick_usage no soportado");
+        add(infusionSource(r.chemical_input, pick, notes));
     }
     const n = Object.keys(inputs).length;
     if (n === 0) throw new Error("sin ingredientes de item");
@@ -273,8 +334,17 @@ function build(c, pick) {
 // ---------------------------------------------------------------- indice item -> recetas
 
 const byOutput = new Map();
+const conversions = new Map(); // quimico -> [{ id, input, perItem (mB por item) }]
 function indexRecipes() {
     for (const [id, raw] of [...recipesById].sort(([a], [b]) => a.localeCompare(b))) {
+        if (raw.type === "mekanism:chemical_conversion") {
+            const o = raw.output, chem = o?.id ?? o?.chemical;
+            if (enabled(raw) && chem && o.amount > 0 && raw.input) {
+                if (!conversions.has(chem)) conversions.set(chem, []);
+                conversions.get(chem).push({ id, input: raw.input, perItem: o.amount / (raw.input.count ?? 1) });
+            }
+            continue;
+        }
         const kind = KINDS[raw.type];
         if (!kind || !enabled(raw)) continue;
         for (const o of resultsOf(raw)) {
@@ -308,6 +378,7 @@ function emitRecipes(items) {
         "--   resto:    NO ORDENADAS -> [item_resultado] = { [ingrediente] = cantidad por operacion }",
         "--   tag (#...): lista de prioridad; se usa el primer item que alcance y, si no, el siguiente:",
         '--     crafting: [slot] = { "mod:a", "mod:b" }    resto: ["#tag"] = { count = n, items = { "mod:a", "mod:b" } }',
+        "--   infusing: como el resto, mas el item que aporta el infuse type (p. ej. polvo de redstone = 10 mB)",
         "", "",
     ].join("\n");
     for (const k of ALL_KINDS) {

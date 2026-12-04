@@ -5,6 +5,7 @@
 --   resto:    NO ORDENADAS -> [item_resultado] = { [ingrediente] = cantidad por operacion }
 --   tag (#...): lista de prioridad; se usa el primer item que alcance y, si no, el siguiente:
 --     crafting: [slot] = { "mod:a", "mod:b" }    resto: ["#tag"] = { count = n, items = { "mod:a", "mod:b" } }
+--   infusing: como el resto, mas el item que aporta el infuse type (p. ej. polvo de redstone = 10 mB)
 
 local crafting = {
     ["advancedperipherals:inventory_manager"] = { -- advancedperipherals:inventory_manager; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot
@@ -357,6 +358,13 @@ local sawing = {
     },
 }
 
+local infusing = {
+    ["mekanism:alloy_infused"] = { -- mekanism:metallurgic_infusing/alloy/infused; #c:ingots/copper -> minecraft:copper_ingot; infusion mekanism:redstone 10 mB = 1x minecraft:redstone [mekanism:chemical_conversion/redstone/from_dust]
+        ["minecraft:copper_ingot"] = 1,
+        ["minecraft:redstone"] = 1,
+    },
+}
+
 return {
     crafting = crafting,
     pressing = pressing,
@@ -369,4 +377,5 @@ return {
     smelting = smelting,
     crushing = crushing,
     sawing   = sawing,
+    infusing = infusing,
 }
