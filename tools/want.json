@@ -10,6 +10,7 @@
         "#minecraft:logs_that_burn": ["ars_nouveau:red_archwood_log", "minecraft:oak_log"],
         "#c:rods/wooden": ["minecraft:stick"],
         "#c:strings": ["minecraft:string"],
+        "#c:cobblestones":  ["minecraft:cobblestone"],
         "#minecraft:coals": ["minecraft:charcoal", "minecraft:coal"]
     },
 
@@ -28,6 +29,7 @@
     "minecraft:furnace": { "stock": 2, "via": "crafting" },
     "minecraft:oak_sign": { "stock": 3, "via": "crafting" },
     "minecraft:hopper": { "stock": 4, "via": "crafting" },
+    "minecraft:blackstone": { "stock": 64, "via": "haunting" },
 
     "minecraft:nether_brick": { "stock": 64, "via": "smelting" },
     "minecraft:charcoal": { "stock": 576, "via": "smelting" },

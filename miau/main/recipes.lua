@@ -345,6 +345,9 @@ local washing = {
 }
 
 local haunting = {
+    ["minecraft:blackstone"] = { -- create:haunting/blackstone; #c:cobblestones -> minecraft:cobblestone
+        ["minecraft:cobblestone"] = 1,
+    },
 }
 
 local smoking = {
