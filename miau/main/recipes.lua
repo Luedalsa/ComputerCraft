@@ -220,8 +220,8 @@ local smoking = {
 }
 
 local smelting = {
-    ["minecraft:charcoal"] = { -- minecraft:charcoal; #minecraft:logs_that_burn -> ars_nouveau:red_archwood_log
-        ["ars_nouveau:red_archwood_log"] = 1,
+    ["minecraft:charcoal"] = { -- minecraft:charcoal; #minecraft:logs_that_burn -> ars_nouveau:red_archwood_log > minecraft:oak_log
+        ["#minecraft:logs_that_burn"] = { count = 1, items = { "ars_nouveau:red_archwood_log", "minecraft:oak_log" } },
     },
     ["minecraft:nether_brick"] = { -- minecraft:nether_brick
         ["minecraft:netherrack"] = 1,
