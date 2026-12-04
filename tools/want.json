@@ -63,5 +63,8 @@
     "mekanism:ingot_osmium": { "stock": 256, "via": "mixing" },
     "mekanism:metallurgic_infuser": { "stock": 1, "via": "crafting" },
 
+    "mekanismgenerators:solar_panel": { "stock": 1, "via": "crafting" },
+    "mekanismgenerators:solar_generator": { "stock": 1, "via": "crafting" },
+
     "computercraft:turtle_advanced": { "stock": 1, "manual": { "type": "crafting", "slots": { "1": "minecraft:gold_ingot", "2": "minecraft:gold_ingot", "3": "minecraft:gold_ingot", "4": "minecraft:gold_ingot", "5": "computercraft:computer_advanced", "6": "minecraft:gold_ingot", "7": "minecraft:gold_ingot", "8": "minecraft:chest", "9": "minecraft:gold_ingot" }, "output": 1 } }
 }
