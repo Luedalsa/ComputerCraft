@@ -33,6 +33,7 @@
     "minecraft:blackstone": { "stock": 64, "via": "haunting" },
     "minecraft:rail": { "stock": 64, "via": "crafting" },
     "minecraft:minecart": { "stock": 1, "via": "crafting", "recipe": "minecraft:minecart" },
+    "minecraft:piston": { "stock": 4, "via": "crafting" },
 
     "minecraft:nether_brick": { "stock": 64, "via": "smelting" },
     "minecraft:charcoal": { "stock": 576, "via": "smelting" },
@@ -85,6 +86,7 @@
     "mekanism:energy_tablet": { "stock": 1, "via": "crafting" },
     "mekanism:steel_casing": { "stock": 1, "via": "crafting" },
     "mekanism:crusher": { "stock": 1, "via": "crafting" },
+    "mekanism:logistical_sorter": { "stock": 1, "via": "crafting" },
     "mekanism:basic_bin": { "stock": 1, "via": "crafting" },
     "mekanism:advanced_bin": { "stock": 1, "via": "crafting" },
     "mekanism:basic_logistical_transporter": { "stock": 16, "via": "crafting" },
