@@ -45,6 +45,7 @@ return {
     ["createnuclear:coal_dust"]                  = { min = 64, target = 64, output = 0.5 },
     ["mekanism:dust_diamond"]                    = { min = 4, target = 4, output = 1 },
     ["trading_floor:trading_depot"]              = { min = 4, target = 4, output = 1 },
+    ["create_mobile_packages:bee_port"]          = { min = 4, target = 4, output = 1 },
     ["create_iron_vaults:vault_upgrade_base"]    = { min = 64, target = 64, output = 2 },
     ["create_iron_vaults:iron_vault_upgrade"]    = { min = 1, target = 1, output = 1 },
     ["advancedperipherals:peripheral_casing"]    = { min = 1, target = 1, output = 1 },
@@ -71,4 +72,5 @@ return {
     ["mekanismgenerators:solar_panel"]           = { min = 3, target = 3, output = 1 },
     ["mekanismgenerators:solar_generator"]       = { min = 1, target = 1, output = 1 },
     ["computercraft:turtle_advanced"]            = { min = 1, target = 1, output = 1 },
+    ["computercraft:monitor_advanced"]           = { min = 1, target = 1, output = 1 },
 }

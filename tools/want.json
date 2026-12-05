@@ -62,6 +62,8 @@
 
     "trading_floor:trading_depot": { "stock": 4, "via": "crafting" },
 
+    "create_mobile_packages:bee_port": { "stock": 4, "via": "crafting" },
+
     "create_iron_vaults:vault_upgrade_base": { "stock": 64, "via": "crafting" },
     "create_iron_vaults:iron_vault_upgrade": { "stock": 1, "via": "crafting", "recipe": "create_iron_vaults:iron_vault_upgrade_direct" },
 
@@ -93,5 +95,5 @@
     "mekanismgenerators:solar_generator": { "stock": 1, "via": "crafting" },
 
     "computercraft:turtle_advanced": { "stock": 1, "manual": { "type": "crafting", "slots": { "1": "minecraft:gold_ingot", "2": "minecraft:gold_ingot", "3": "minecraft:gold_ingot", "4": "minecraft:gold_ingot", "5": "computercraft:computer_advanced", "6": "minecraft:gold_ingot", "7": "minecraft:gold_ingot", "8": "minecraft:chest", "9": "minecraft:gold_ingot" }, "output": 1 } },
-    "computercraft:monitor_advanced": { "stock": 0, "manual": { "type": "crafting", "slots": { "1": "minecraft:gold_ingot", "2": "minecraft:gold_ingot", "3": "minecraft:gold_ingot", "4": "minecraft:gold_ingot", "5": "minecraft:glass_pane", "6": "minecraft:gold_ingot", "7": "minecraft:gold_ingot", "8": "minecraft:gold_ingot", "9": "minecraft:gold_ingot" }, "output": 1 } }
+    "computercraft:monitor_advanced": { "stock": 1, "manual": { "type": "crafting", "slots": { "1": "minecraft:gold_ingot", "2": "minecraft:gold_ingot", "3": "minecraft:gold_ingot", "4": "minecraft:gold_ingot", "5": "minecraft:glass_pane", "6": "minecraft:gold_ingot", "7": "minecraft:gold_ingot", "8": "minecraft:gold_ingot", "9": "minecraft:gold_ingot" }, "output": 1 } }
 }
