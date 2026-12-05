@@ -53,4 +53,8 @@ else
 end
 
 -- update.lua reinicia la computadora al terminar
-shell.run("update", dest)
+if dest then
+    shell.run("update", dest)
+else
+    shell.run("update")
+end
