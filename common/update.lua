@@ -1,7 +1,7 @@
 -- update.lua
 -- Descarga desde GitHub solo lo que corresponde a esta computadora:
 --   * el contenido de la carpeta indicada por su label (os.getComputerLabel),
---     donde los puntos son separadores: "miau.main" -> miau/main/
+--     donde los puntos son separadores: "miau.stock_manager" -> miau/stock_manager/
 --   * el contenido de la carpeta common/
 -- Si el label no existe, es invalido o no corresponde a ninguna carpeta del
 -- repositorio, solo se descarga common/.
@@ -11,7 +11,7 @@
 -- Si un archivo existe en ambas carpetas, gana el de la carpeta del label.
 --
 -- Uso:
---   label set miau.main
+--   label set miau.stock_manager
 --   update [directorio_destino]
 
 local dest = ... or ""

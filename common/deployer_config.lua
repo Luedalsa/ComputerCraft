@@ -1,7 +1,7 @@
 -- deployer_config.lua
 -- Constantes de la rutina de despliegue de perifericos (deployer.lua). No contiene logica.
 -- Vive en common/, asi que lo reciben todas las computadoras. El nombre lleva prefijo
--- para no chocar con el config.lua de otras carpetas (p. ej. miau/main/config.lua).
+-- para no chocar con el config.lua de otras carpetas (p. ej. miau/stock_manager/config.lua).
 -- Una turtle concreta puede cambiar su catalogo de sets poniendo un deployer_config.lua
 -- propio en la carpeta de su label: update.lua da prioridad a ese archivo.
 

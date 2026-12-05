@@ -6,25 +6,22 @@
 -- BARREL_POLL_INTERVAL segundos. importItem con filtro vacio mueve todo lo que
 -- haya en el barril (count por defecto: ilimitado), hasta donde quepa.
 --
--- Uso: ejecutar `barrel_unloader` (o en una pestana de multishell, aparte de startup).
+-- Uso: lo arranca startup.lua (o ejecutar `barrel_unloader` a mano).
 
 local config = require("config")
-local periph = require("peripherals")
 
 -- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
 local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")
-
-local ok, err = periph.registerType("inventory_manager", "inventory_manager", true)
-assert(ok, err)
 
 local was_blocked = false -- evita repetir el mismo aviso en cada ciclo
 
 --- Un ciclo: intenta pasar todo el contenido del barril al jugador.
 -- @return number  cantidad de items movidos
 local function drain()
-    local manager, merr = periph.get("inventory_manager")
+    -- Se busca en cada ciclo para tolerar desconexiones/reconexiones
+    local manager = peripheral.find("inventory_manager")
     if not manager then
-        error(merr, 0)
+        error("no se encontro el periferico inventory_manager", 0)
     end
 
     -- getOwner devuelve nil si no hay memory card o el dueno esta desconectado

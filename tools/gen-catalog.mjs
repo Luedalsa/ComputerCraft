@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // gen-catalog.mjs
-// Genera miau/main/recipes.lua y miau/main/limits.lua a partir de tools/want.json,
+// Genera miau/stock_manager/recipes.lua y miau/stock_manager/limits.lua a partir de tools/want.json,
 // leyendo las recetas reales (JSON) de los jars / datapacks del modpack.
 // Sin dependencias: lee los zip con node:zlib.
 //
@@ -504,7 +504,7 @@ function main() {
     if (STRICT_FAIL(problems)) return;
     if (flag("--dry")) return console.log("\n--dry: no se escribio nada");
 
-    const outDir = expand(opt("--out")[0] ?? join(ROOT, "miau/main"));
+    const outDir = expand(opt("--out")[0] ?? join(ROOT, "miau/stock_manager"));
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, "recipes.lua"), emitRecipes(resolved));
     writeFileSync(join(outDir, "limits.lua"), emitLimits(resolved));
