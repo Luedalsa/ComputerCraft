@@ -130,7 +130,7 @@ end
 --- Item que hay en el slot PITP del jugador (nil si esta vacio).
 -- @return table|nil, string|nil
 local function itemInPackageSlot(manager)
-    local ok, items = pcall(manager.getItems)
+    local ok, items = pcall(manager.list)
     if not ok then return nil, "inventory manager: " .. tostring(items) end
     for _, item in pairs(items) do
         if item.slot == config.PACKAGE_SLOT then return item end
