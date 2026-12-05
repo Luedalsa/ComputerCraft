@@ -35,6 +35,7 @@
     "minecraft:rail": { "stock": 64, "via": "crafting" },
     "minecraft:minecart": { "stock": 1, "via": "crafting", "recipe": "minecraft:minecart" },
     "minecraft:piston": { "stock": 4, "via": "crafting", "recipe": "minecraft:piston" },
+    "minecraft:diamond_pickaxe": { "stock": 1, "via": "crafting" },
 
     "minecraft:nether_brick": { "stock": 64, "via": "smelting" },
     "minecraft:charcoal": { "stock": 576, "via": "smelting" },

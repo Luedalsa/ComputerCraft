@@ -347,6 +347,13 @@ local crafting = {
         [8] = "minecraft:stone",
         [9] = "minecraft:stone",
     },
+    ["minecraft:diamond_pickaxe"] = { -- minecraft:diamond_pickaxe; #c:gems/diamond -> minecraft:diamond; #c:gems/diamond -> minecraft:diamond; #c:gems/diamond -> minecraft:diamond; #c:rods/wooden -> minecraft:stick; #c:rods/wooden -> minecraft:stick
+        [1] = "minecraft:diamond",
+        [2] = "minecraft:diamond",
+        [3] = "minecraft:diamond",
+        [5] = "minecraft:stick",
+        [8] = "minecraft:stick",
+    },
     ["minecraft:dispenser"] = { -- minecraft:dispenser; #minecraft:stone_crafting_materials -> minecraft:cobblestone; #minecraft:stone_crafting_materials -> minecraft:cobblestone; #minecraft:stone_crafting_materials -> minecraft:cobblestone; #minecraft:stone_crafting_materials -> minecraft:cobblestone; #minecraft:stone_crafting_materials -> minecraft:cobblestone; #minecraft:stone_crafting_materials -> minecraft:cobblestone; #minecraft:stone_crafting_materials -> minecraft:cobblestone
         [1] = "minecraft:cobblestone",
         [2] = "minecraft:cobblestone",
