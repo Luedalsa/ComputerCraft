@@ -8,6 +8,17 @@
 --   infusing: como el resto, mas el item que aporta el infuse type (p. ej. polvo de redstone = 10 mB)
 
 local crafting = {
+    ["advancedperipherals:block_reader"] = { -- advancedperipherals:block_reader; #c:ingots/iron -> minecraft:iron_ingot; #c:storage_blocks/redstone -> minecraft:redstone_block; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:storage_blocks/redstone -> minecraft:redstone_block; #c:ingots/iron -> minecraft:iron_ingot
+        [1] = "minecraft:iron_ingot",
+        [2] = "minecraft:redstone_block",
+        [3] = "minecraft:iron_ingot",
+        [4] = "computercraft:wired_modem_full",
+        [5] = "advancedperipherals:peripheral_casing",
+        [6] = "minecraft:observer",
+        [7] = "minecraft:iron_ingot",
+        [8] = "minecraft:redstone_block",
+        [9] = "minecraft:iron_ingot",
+    },
     ["advancedperipherals:inventory_manager"] = { -- advancedperipherals:inventory_manager; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot; #c:chests -> minecraft:chest; #c:ingots/iron -> minecraft:iron_ingot
         [1] = "minecraft:iron_ingot",
         [2] = "minecraft:chest",
