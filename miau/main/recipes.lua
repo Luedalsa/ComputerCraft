@@ -391,10 +391,10 @@ local crafting = {
         [8] = "minecraft:cobblestone",
         [9] = "minecraft:cobblestone",
     },
-    ["minecraft:piston"] = { -- aether:skyroot_piston; #aether:planks_crafting -> aether:skyroot_planks; #aether:planks_crafting -> aether:skyroot_planks; #aether:planks_crafting -> aether:skyroot_planks; #c:ingots/iron -> minecraft:iron_ingot; #c:dusts/redstone -> minecraft:redstone
-        [1] = "aether:skyroot_planks",
-        [2] = "aether:skyroot_planks",
-        [3] = "aether:skyroot_planks",
+    ["minecraft:piston"] = { -- minecraft:piston; #minecraft:planks -> ars_nouveau:archwood_planks > minecraft:oak_planks; #minecraft:planks -> ars_nouveau:archwood_planks > minecraft:oak_planks; #minecraft:planks -> ars_nouveau:archwood_planks > minecraft:oak_planks; #minecraft:stone_crafting_materials -> minecraft:cobblestone; #minecraft:stone_crafting_materials -> minecraft:cobblestone; #minecraft:stone_crafting_materials -> minecraft:cobblestone; #minecraft:stone_crafting_materials -> minecraft:cobblestone
+        [1] = { "ars_nouveau:archwood_planks", "minecraft:oak_planks" },
+        [2] = { "ars_nouveau:archwood_planks", "minecraft:oak_planks" },
+        [3] = { "ars_nouveau:archwood_planks", "minecraft:oak_planks" },
         [4] = "minecraft:cobblestone",
         [5] = "minecraft:iron_ingot",
         [6] = "minecraft:cobblestone",

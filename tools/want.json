@@ -34,7 +34,7 @@
     "minecraft:blackstone": { "stock": 64, "via": "haunting" },
     "minecraft:rail": { "stock": 64, "via": "crafting" },
     "minecraft:minecart": { "stock": 1, "via": "crafting", "recipe": "minecraft:minecart" },
-    "minecraft:piston": { "stock": 4, "via": "crafting" },
+    "minecraft:piston": { "stock": 4, "via": "crafting", "recipe": "minecraft:piston" },
 
     "minecraft:nether_brick": { "stock": 64, "via": "smelting" },
     "minecraft:charcoal": { "stock": 576, "via": "smelting" },
