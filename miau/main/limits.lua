@@ -22,7 +22,7 @@ return {
     ["minecraft:hopper"]                         = { min = 4, target = 4, output = 1 },
     ["minecraft:blackstone"]                     = { min = 64, target = 64, output = 1 },
     ["minecraft:rail"]                           = { min = 64, target = 64, output = 24 },
-    ["minecraft:minecart"]                       = { min = 64, target = 64, output = 1 },
+    ["minecraft:minecart"]                       = { min = 1, target = 1, output = 1 },
     ["minecraft:nether_brick"]                   = { min = 64, target = 64, output = 1 },
     ["minecraft:charcoal"]                       = { min = 576, target = 576, output = 1 },
     ["minecraft:netherite_scrap"]                = { min = 8, target = 8, output = 1 },
