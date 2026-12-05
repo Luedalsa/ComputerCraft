@@ -12,7 +12,8 @@
         "#c:strings": ["minecraft:string"],
         "#c:cobblestones":  ["minecraft:cobblestone"],
         "#minecraft:stone_crafting_materials":  ["minecraft:cobblestone"],
-        "#minecraft:coals": ["minecraft:charcoal", "minecraft:coal"]
+        "#minecraft:coals": ["minecraft:charcoal", "minecraft:coal"],
+        "#minecraft:planks": ["ars_nouveau:archwood_planks", "minecraft:oak_planks"]
     },
 
     "minecraft:stone_sword": { "stock": 1, "via": "crafting" },
@@ -20,7 +21,7 @@
     "minecraft:coarse_dirt": { "stock": 64, "via": "crafting" },
     "minecraft:comparator": { "stock": 4, "via": "crafting" },
     "minecraft:observer": { "stock": 16, "via": "crafting" },
-    "minecraft:chest": { "stock": 4, "via": "crafting", "recipe": "minecraft:chest", "pick": { "#minecraft:planks": "ars_nouveau:archwood_planks" } },
+    "minecraft:chest": { "stock": 4, "via": "crafting", "recipe": "minecraft:chest"},
     "minecraft:iron_bars": { "stock": 64, "via": "crafting" },
     "minecraft:redstone_block": { "stock": 64, "via": "crafting" },
     "minecraft:netherite_ingot": { "stock": 16, "via": "crafting", "recipe": "minecraft:netherite_ingot" },
