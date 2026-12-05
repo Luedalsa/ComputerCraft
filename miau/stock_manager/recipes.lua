@@ -61,6 +61,20 @@ local crafting = {
         [8] = "minecraft:chest",
         [9] = "minecraft:gold_ingot",
     },
+    ["computercraft:wired_modem"] = { -- computercraft:wired_modem; #c:dusts/redstone -> minecraft:redstone
+        [1] = "minecraft:stone",
+        [2] = "minecraft:stone",
+        [3] = "minecraft:stone",
+        [4] = "minecraft:stone",
+        [5] = "minecraft:redstone",
+        [6] = "minecraft:stone",
+        [7] = "minecraft:stone",
+        [8] = "minecraft:stone",
+        [9] = "minecraft:stone",
+    },
+    ["computercraft:wired_modem_full"] = { -- computercraft:wired_modem_full_from
+        [1] = "computercraft:wired_modem",
+    },
     ["create_iron_vaults:iron_vault_upgrade"] = { -- create_iron_vaults:iron_vault_upgrade_direct
         [1] = "minecraft:iron_ingot",
         [2] = "minecraft:iron_block",
