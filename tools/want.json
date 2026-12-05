@@ -32,7 +32,7 @@
     "minecraft:hopper": { "stock": 4, "via": "crafting" },
     "minecraft:blackstone": { "stock": 64, "via": "haunting" },
     "minecraft:rail": { "stock": 64, "via": "crafting" },
-    "minecraft:minecart": { "stock": 64, "via": "crafting" },
+    "minecraft:minecart": { "stock": 64, "via": "crafting", "recipe": "minecraft:minecart" },
 
     "minecraft:nether_brick": { "stock": 64, "via": "smelting" },
     "minecraft:charcoal": { "stock": 576, "via": "smelting" },

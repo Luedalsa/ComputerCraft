@@ -326,8 +326,12 @@ local crafting = {
         [5] = "minecraft:iron_ingot",
         [6] = "minecraft:iron_ingot",
     },
-    ["minecraft:minecart"] = { -- create:crafting/kinetics/minecart_from_contraption_cart
-        [1] = "create:minecart_contraption",
+    ["minecraft:minecart"] = { -- minecraft:minecart; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot
+        [1] = "minecraft:iron_ingot",
+        [3] = "minecraft:iron_ingot",
+        [4] = "minecraft:iron_ingot",
+        [5] = "minecraft:iron_ingot",
+        [6] = "minecraft:iron_ingot",
     },
     ["minecraft:nether_bricks"] = { -- minecraft:nether_bricks
         [1] = "minecraft:nether_brick",
