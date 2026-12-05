@@ -65,6 +65,7 @@ return {
     ["mekanism:energy_tablet"]                   = { min = 1, target = 1, output = 1 },
     ["mekanism:steel_casing"]                    = { min = 1, target = 1, output = 1 },
     ["mekanism:crusher"]                         = { min = 1, target = 1, output = 1 },
+    ["mekanism:basic_crushing_factory"]          = { min = 1, target = 1, output = 1 },
     ["mekanism:logistical_sorter"]               = { min = 1, target = 1, output = 1 },
     ["mekanism:basic_bin"]                       = { min = 1, target = 1, output = 1 },
     ["mekanism:advanced_bin"]                    = { min = 1, target = 1, output = 1 },

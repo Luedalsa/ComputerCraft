@@ -196,6 +196,17 @@ local crafting = {
         [8] = "mekanism:ingot_osmium",
         [9] = "minecraft:redstone",
     },
+    ["mekanism:basic_crushing_factory"] = { -- mekanism:factory/basic/crushing; #mekanism:alloys/basic -> minecraft:redstone; #c:circuits/basic -> mekanism:basic_control_circuit; #mekanism:alloys/basic -> minecraft:redstone; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #mekanism:alloys/basic -> minecraft:redstone; #c:circuits/basic -> mekanism:basic_control_circuit; #mekanism:alloys/basic -> minecraft:redstone
+        [1] = "minecraft:redstone",
+        [2] = "mekanism:basic_control_circuit",
+        [3] = "minecraft:redstone",
+        [4] = "minecraft:iron_ingot",
+        [5] = "mekanism:crusher",
+        [6] = "minecraft:iron_ingot",
+        [7] = "minecraft:redstone",
+        [8] = "mekanism:basic_control_circuit",
+        [9] = "minecraft:redstone",
+    },
     ["mekanism:basic_logistical_transporter"] = { -- mekanism:transmitter/logistical_transporter/basic; #c:ingots/steel -> mekanism:ingot_steel > createbigcannons:steel_ingot > createnuclear:steel_ingot (+1); #c:circuits/basic -> mekanism:basic_control_circuit; #c:ingots/steel -> mekanism:ingot_steel > createbigcannons:steel_ingot > createnuclear:steel_ingot (+1)
         [4] = { "mekanism:ingot_steel", "createbigcannons:steel_ingot", "createnuclear:steel_ingot", "tfmg:steel_ingot" },
         [5] = "mekanism:basic_control_circuit",
