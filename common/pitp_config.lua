@@ -15,8 +15,8 @@ return {
     SET_ID = "stock_requester",
 
     -- Slot del inventario del jugador donde se deja el paquete.
-    -- Es la numeracion de Advanced Peripherals (getItems().slot / toSlot / fromSlot),
-    -- que empieza en 0. Si dudas de la numeracion, usa `pitpctl inspect` con un paquete puesto.
+    -- Es la numeracion de Advanced Peripherals 0.8 (claves de list() / toSlot / fromSlot),
+    -- que empieza en 1. Si dudas de la numeracion, usa `pitpctl inspect` con un paquete puesto.
     PACKAGE_SLOT = 18,
 
     -- Direccion aleatoria de cada pedido (se compara sin distinguir mayusculas)

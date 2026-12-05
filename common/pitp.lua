@@ -132,10 +132,10 @@ end
 local function itemInPackageSlot(manager)
     local ok, items = pcall(manager.list)
     if not ok then return nil, "inventory manager: " .. tostring(items) end
-    for _, item in pairs(items) do
-        if item.slot == config.PACKAGE_SLOT then return item end
-    end
-    return nil
+    -- Advanced Peripherals 0.8: list() devuelve un mapa slot -> item (el item no lleva "slot")
+    local item = items[config.PACKAGE_SLOT]
+    if item then item.slot = config.PACKAGE_SLOT end
+    return item
 end
 
 local function isPackage(item)
@@ -205,10 +205,10 @@ end
 
 --- Pasa el paquete del slot PITP al hopper. Reintenta mientras el hopper este ocupado.
 local function pullToHopper(manager)
-    -- Segun la version del mod, la funcion se llama exportItem, removeItemFromPlayer o pushItems
-    local export = manager.exportItem or manager.removeItemFromPlayer or manager.pushItems
+    -- Segun la version del mod, la funcion se llama exportItem (0.8) o removeItemFromPlayer (0.7)
+    local export = manager.exportItem or manager.removeItemFromPlayer
     if not export then
-        return false, "el inventory manager no tiene exportItem/removeItemFromPlayer/pushItems"
+        return false, "el inventory manager no tiene exportItem/removeItemFromPlayer"
     end
 
     local deadline = now() + config.HOPPER_TIMEOUT

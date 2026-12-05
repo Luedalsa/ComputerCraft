@@ -27,10 +27,8 @@ local warned_stale = false
 
 --- Item que hay ahora en el slot PITP del jugador (nil si esta libre).
 local function itemInPackageSlot(manager)
-    for _, item in pairs(manager.getItems()) do
-        if item.slot == pitp.PACKAGE_SLOT then return item end
-    end
-    return nil
+    -- Advanced Peripherals 0.8: list() devuelve un mapa slot -> item (el item no lleva "slot")
+    return manager.list()[pitp.PACKAGE_SLOT]
 end
 
 local function isPackage(item)
