@@ -552,6 +552,10 @@ local infusing = {
         ["minecraft:copper_ingot"] = 1,
         ["minecraft:redstone"] = 1,
     },
+    ["mekanism:alloy_reinforced"] = { -- mekanism:metallurgic_infusing/alloy/reinforced; #mekanism:alloys/infused -> mekanism:alloy_infused; infusion mekanism:diamond 20 mB = 2x mekanism:dust_diamond [mekanism:chemical_conversion/diamond/from_dust]
+        ["mekanism:alloy_infused"] = 1,
+        ["mekanism:dust_diamond"] = 2,
+    },
     ["mekanism:basic_control_circuit"] = { -- mekanism:control_circuit/basic; #c:ingots/osmium -> mekanism:ingot_osmium; infusion mekanism:redstone 20 mB = 2x minecraft:redstone [mekanism:chemical_conversion/redstone/from_dust]
         ["mekanism:ingot_osmium"] = 1,
         ["minecraft:redstone"] = 2,

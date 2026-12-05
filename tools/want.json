@@ -82,6 +82,7 @@
     "mekanism:ingot_steel": { "stock": 64, "manual": { "type": "mixing", "inputs": { "createnuclear:coal_dust": 1, "minecraft:iron_ingot": 1 }, "output": 1 } },
     "mekanism:metallurgic_infuser": { "stock": 1, "via": "crafting" },
     "mekanism:alloy_infused": { "stock": 16, "via": "infusing" },
+    "mekanism:alloy_reinforced": { "stock": 16, "via": "infusing" },
     "mekanism:basic_control_circuit": { "stock": 16, "via": "infusing" },
     "mekanism:advanced_control_circuit": { "stock": 8, "via": "infusing" },
     "mekanism:energy_tablet": { "stock": 1, "via": "crafting" },

@@ -60,6 +60,7 @@ return {
     ["mekanism:ingot_steel"]                     = { min = 64, target = 64, output = 1 },
     ["mekanism:metallurgic_infuser"]             = { min = 1, target = 1, output = 1 },
     ["mekanism:alloy_infused"]                   = { min = 16, target = 16, output = 1 },
+    ["mekanism:alloy_reinforced"]                = { min = 16, target = 16, output = 1 },
     ["mekanism:basic_control_circuit"]           = { min = 16, target = 16, output = 1 },
     ["mekanism:advanced_control_circuit"]        = { min = 8, target = 8, output = 1 },
     ["mekanism:energy_tablet"]                   = { min = 1, target = 1, output = 1 },
