@@ -531,6 +531,9 @@ local washing = {
 }
 
 local haunting = {
+    ["mekanism:ingot_lead"] = { -- create_mekanism_improvements:lead_ingot
+        ["create:zinc_ingot"] = 1,
+    },
     ["minecraft:blackstone"] = { -- create:haunting/blackstone; #c:cobblestones -> minecraft:cobblestone
         ["minecraft:cobblestone"] = 1,
     },

@@ -81,6 +81,7 @@
     "mechanical_botany:mechanical_insolator": { "stock": 4, "via": "crafting" },
 
     "mekanism:ingot_osmium": { "stock": 256, "via": "mixing" },
+    "mekanism:ingot_lead": { "stock": 64, "via": "haunting" },
     "mekanism:ingot_steel": { "stock": 64, "manual": { "type": "mixing", "inputs": { "createnuclear:coal_dust": 1, "minecraft:iron_ingot": 1 }, "output": 1 } },
     "mekanism:metallurgic_infuser": { "stock": 1, "via": "crafting" },
     "mekanism:alloy_infused": { "stock": 16, "via": "infusing" },
