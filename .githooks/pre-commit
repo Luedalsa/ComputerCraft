@@ -1,0 +1,3 @@
+#!/bin/sh
+# Regenera manifest.json y lo incluye en el commit.
+node tools/gen-manifest.mjs && git add manifest.json

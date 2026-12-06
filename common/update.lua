@@ -1,5 +1,5 @@
 -- update.lua
--- Descarga desde GitHub solo lo que corresponde a esta computadora:
+-- Descarga desde GitHub (via manifest.json, sin usar la API REST) solo lo que corresponde a esta computadora:
 --   * el contenido de la carpeta indicada por su label (os.getComputerLabel),
 --     donde los puntos son separadores: "miau.stock_manager" -> miau/stock_manager/
 --   * el contenido de la carpeta common/
@@ -9,6 +9,10 @@
 -- pasado como argumento), sin el prefijo de la carpeta, de modo que startup.lua,
 -- los modulos y este mismo script queden juntos.
 -- Si un archivo existe en ambas carpetas, gana el de la carpeta del label.
+--
+-- Cache local: tras una actualizacion correcta se guarda en .update_cache el sha de cada
+-- archivo. En la siguiente solo se descargan los que cambiaron (o faltan / cambiaron de
+-- tamano), el resto se omite.
 --
 -- Si falla cualquier descarga, NO se reinicia: primero se descarga y verifica
 -- todo en memoria y solo despues se escriben los archivos, de modo que un fallo
@@ -33,6 +37,31 @@ local function get(url)
     return body or ""
 end
 
+local CACHE_FILE = fs.combine(dest, ".update_cache")
+
+--- Carga { [destino] = sha } de la ultima actualizacion correcta. Vacio si no existe o esta danado.
+local function loadCache()
+    if not fs.exists(CACHE_FILE) or fs.isDir(CACHE_FILE) then return {} end
+    local f = fs.open(CACHE_FILE, "r")
+    if not f then return {} end
+    local data = textutils.unserialiseJSON(f.readAll() or "")
+    f.close()
+    if type(data) == "table" and type(data.files) == "table" then return data.files end
+    return {}
+end
+
+--- Guarda { [destino] = sha } de los archivos del plan actual (descarta los que ya no existen).
+local function saveCache(files)
+    local map = {}
+    for _, file in ipairs(files) do
+        if file.sha then map[file.target] = file.sha end
+    end
+    local f = fs.open(CACHE_FILE, "w")
+    if not f then return end
+    f.write(textutils.serialiseJSON({ version = 1, files = map }))
+    f.close()
+end
+
 --- Fase 1: obtiene la lista de archivos y descarga su contenido a memoria.
 -- No escribe nada en disco. Lanza error si algo falla.
 -- @return table  lista ordenada de { path, target, body }
@@ -48,10 +77,14 @@ local function fetchAll()
         folder = (label:gsub("%.", "/"))
     end
 
-    -- Lista de archivos del repositorio
-    local tree = textutils.unserialiseJSON(get("https://api.github.com/repos/" .. REPO .. "/git/trees/" .. BRANCH .. "?recursive=1"))
-    if not tree or not tree.tree then error("Respuesta inesperada de la API", 0) end
-    if tree.truncated then error("Lista de archivos incompleta (respuesta truncada de la API)", 0) end
+    -- Lista de archivos del repositorio: manifest.json (generado con tools/gen-manifest.mjs).
+    -- Se baja de raw.githubusercontent.com, asi no gasta el limite de la API REST (60/h por IP).
+    local manifest = textutils.unserialiseJSON(get("https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH .. "/manifest.json"))
+    if type(manifest) ~= "table" or type(manifest.files) ~= "table" then error("manifest.json invalido", 0) end
+    local tree = { tree = {} }
+    for _, f in ipairs(manifest.files) do
+        tree.tree[#tree.tree + 1] = { type = "blob", path = f.path, size = f.size, sha = f.sha }
+    end
 
     --- Elementos del arbol (blobs) dentro de `dir`, y el prefijo a quitar.
     local function filesIn(dir)
@@ -97,16 +130,25 @@ local function fetchAll()
     add(own, ownPrefix)
 
     -- Descarga y verificacion
+    local cache = loadCache()
     local files = {}
     for _, entry in ipairs(plan) do
-        local path = entry.item.path
-        local body = get("https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH .. "/" .. path)
-        local expected = entry.item.size
-        if expected and #body ~= expected then
-            error(path .. " -> descarga incompleta (" .. #body .. " de " .. expected .. " bytes)", 0)
+        local path, sha, expected = entry.item.path, entry.item.sha, entry.item.size
+        local unchanged = sha ~= nil and cache[entry.target] == sha
+            and fs.exists(entry.target) and not fs.isDir(entry.target)
+            and fs.getSize(entry.target) == expected
+        if unchanged then
+            -- sin body: writeAll lo omite
+            files[#files + 1] = { path = path, target = entry.target, sha = sha }
+            print("Sin cambios " .. path)
+        else
+            local body = get("https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH .. "/" .. path)
+            if expected and #body ~= expected then
+                error(path .. " -> descarga incompleta (" .. #body .. " de " .. expected .. " bytes)", 0)
+            end
+            files[#files + 1] = { path = path, target = entry.target, sha = sha, body = body }
+            print("Descargado " .. path)
         end
-        files[#files + 1] = { path = path, target = entry.target, body = body }
-        print("Descargado " .. path)
     end
     return files
 end
@@ -114,13 +156,15 @@ end
 --- Fase 2: escribe en disco los archivos ya descargados. Lanza error si falla.
 local function writeAll(files)
     for _, file in ipairs(files) do
-        local dir = fs.getDir(file.target)
-        if dir ~= "" then fs.makeDir(dir) end
-        local f, e = fs.open(file.target, "wb")
-        if not f then error(file.target .. " -> " .. tostring(e), 0) end
-        f.write(file.body)
-        f.close()
-        print("OK " .. file.path)
+        if file.body then
+            local dir = fs.getDir(file.target)
+            if dir ~= "" then fs.makeDir(dir) end
+            local f, e = fs.open(file.target, "wb")
+            if not f then error(file.target .. " -> " .. tostring(e), 0) end
+            f.write(file.body)
+            f.close()
+            print("OK " .. file.path)
+        end
     end
 end
 
@@ -137,5 +181,9 @@ if not wrote then
     printError("Actualizacion abortada: no se reinicia (puede haber archivos a medio actualizar).")
     return
 end
+
+-- La cache solo se actualiza tras escribir todo; si falla, no es critico.
+local saved, saveErr = pcall(saveCache, result)
+if not saved then printError("Aviso: no se pudo guardar la cache: " .. tostring(saveErr)) end
 
 os.reboot()
