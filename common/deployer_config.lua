@@ -10,7 +10,7 @@ return {
     RAIL = "minecraft:rail",
     CART_ASSEMBLER = "create:cart_assembler",
     PICKAXE = "minecraft:diamond_pickaxe",
-    WRENCH = "create:wrench", -- no se equipa: se usa con turtle.place()
+    WRENCH = "create:wrench", -- no se equipa: se usa con agent.actuator.placeFromInventory()
 
     -- Lado donde se equipa el pico ("left" | "right").
     -- Lo que hubiera equipado en ese lado pasa al inventario y no se vuelve a equipar.

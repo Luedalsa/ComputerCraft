@@ -2,6 +2,7 @@
 -- Despliega y recoge un set de perifericos (stock ticker + redstone requester)
 -- montado en un minecart contraption de Create, usando una turtle.
 -- Vive en common/: lo tienen todas las turtles del sistema (setctl.lua es su CLI).
+-- Toda interaccion con la turtle pasa por el agente (agent.lua).
 --
 -- Todo ocurre en el bloque de FRENTE de la turtle:
 --   * el rail se coloca en ese bloque,
@@ -21,21 +22,15 @@
 --   local info = deployer.status()
 
 local config = require("deployer_config")
-
-assert(turtle, "deployer.lua debe ejecutarse en una turtle")
+local agent = require("agent")
 
 -- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
 local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")
 local epoch = assert(rawget(os, "epoch"), "os.epoch no disponible")
 
-local SLOTS = 16
 local SIDE = config.REDSTONE_SIDE
 local PICKAXE_SIDE = config.PICKAXE_SIDE
-assert(PICKAXE_SIDE == "left" or PICKAXE_SIDE == "right", "PICKAXE_SIDE debe ser 'left' o 'right'")
-
--- equipLeft/equipRight equipan el item de la ranura seleccionada (o, con la ranura
--- vacia, quitan lo equipado y lo devuelven al inventario)
-local equip = PICKAXE_SIDE == "left" and turtle.equipLeft or turtle.equipRight
+agent.tool.assertValidSide(PICKAXE_SIDE, "PICKAXE_SIDE")
 
 -- Bloque de frente -> etapa del despliegue que ya esta hecha (permite reanudar)
 local STAGE_OF_BLOCK = {
@@ -67,56 +62,7 @@ local function saveState(state)
     f.close()
 end
 
--- ------------------------------------------------------------------ inventario
-
-local function describe(name, displayName)
-    return displayName and ("%s (%s)"):format(name, displayName) or name
-end
-
-local function matches(detail, name, displayName)
-    return detail ~= nil
-        and detail.name == name
-        and (displayName == nil or detail.displayName == displayName)
-end
-
--- Primera ranura con el item (y, si se indica, ese nombre visible)
-local function findSlot(name, displayName)
-    for slot = 1, SLOTS do
-        if matches(turtle.getItemDetail(slot, displayName ~= nil), name, displayName) then
-            return slot
-        end
-    end
-    return nil
-end
-
-local function countItem(name, displayName)
-    local total = 0
-    for slot = 1, SLOTS do
-        if matches(turtle.getItemDetail(slot, displayName ~= nil), name, displayName) then
-            total = total + turtle.getItemCount(slot)
-        end
-    end
-    return total
-end
-
-local function findEmptySlot()
-    for slot = 1, SLOTS do
-        if turtle.getItemCount(slot) == 0 then return slot end
-    end
-    return nil
-end
-
--- Selecciona el item y lo coloca / usa delante (turtle.place). Devuelve ok, error
-local function placeItem(name, displayName)
-    local slot = findSlot(name, displayName)
-    if not slot then
-        return false, "no hay " .. describe(name, displayName) .. " en el inventario"
-    end
-    turtle.select(slot)
-    local ok, err = turtle.place()
-    if not ok then return false, tostring(err) end
-    return true
-end
+-- ------------------------------------------------------------------ redstone
 
 local function setPower(on)
     redstone.setOutput(SIDE, on)
@@ -131,12 +77,11 @@ end
 -- @return lo mismo que devuelva fn: ok, error
 local function withPickaxe(state, fn)
     if not state.pickaxe_equipped then
-        local slot = findSlot(config.PICKAXE)
+        local slot = agent.inventory.findSlot(config.PICKAXE)
         if not slot then
             return false, "no hay " .. config.PICKAXE .. " en el inventario"
         end
-        turtle.select(slot)
-        local ok, err = equip()
+        local ok, err = agent.tool.equipFromSlot(PICKAXE_SIDE, slot)
         if not ok then
             return false, "no se pudo equipar el pico: " .. tostring(err)
         end
@@ -147,11 +92,10 @@ local function withPickaxe(state, fn)
     local pok, ok, err = pcall(fn)
     if not pok then ok, err = false, tostring(ok) end
 
-    -- Con una ranura vacia seleccionada, equip quita el pico y lo deja en esa ranura
-    local empty = findEmptySlot()
+    -- Desequipar necesita una ranura vacia donde dejar el pico
+    local empty = agent.inventory.findEmptySlot()
     if empty then
-        turtle.select(empty)
-        local removed, rerr = equip()
+        local removed, rerr = agent.tool.unequipIntoSlot(PICKAXE_SIDE, empty)
         if removed then
             state.pickaxe_equipped = nil
             saveState(state)
@@ -184,32 +128,33 @@ function M.deploy(setId)
 
     -- Estado del frente: libre, o con los restos de un despliegue incompleto
     local stage = 0
-    local has, block = turtle.inspect()
-    if has then
-        stage = STAGE_OF_BLOCK[block.name]
+    local frontBlock = agent.sensor.frontBlockName()
+    if frontBlock then
+        stage = STAGE_OF_BLOCK[frontBlock]
         if not stage then
-            return false, "el frente no esta libre: " .. tostring(block.name)
+            return false, "el frente no esta libre: " .. frontBlock
         end
     end
 
     -- Comprueba TODO el material antes de colocar nada
+    local inventory = agent.inventory
     local missing
-    if stage < 1 and not findSlot(config.RAIL) then missing = config.RAIL end
-    if stage < 2 and not findSlot(config.CART_ASSEMBLER) then missing = config.CART_ASSEMBLER end
-    if not findSlot(set.contraption, set.display_name) then
-        missing = describe(set.contraption, set.display_name)
+    if stage < 1 and not inventory.findSlot(config.RAIL) then missing = config.RAIL end
+    if stage < 2 and not inventory.findSlot(config.CART_ASSEMBLER) then missing = config.CART_ASSEMBLER end
+    if not inventory.findSlot(set.contraption, set.display_name) then
+        missing = inventory.describe(set.contraption, set.display_name)
     end
     if missing then return false, "falta en el inventario: " .. missing end
 
     if stage < 1 then
         log("Colocando rail")
-        local ok, err = placeItem(config.RAIL)
+        local ok, err = agent.actuator.placeFromInventory(config.RAIL)
         if not ok then return false, "rail: " .. err end
     end
 
     if stage < 2 then
         log("Colocando cart assembler")
-        local ok, err = placeItem(config.CART_ASSEMBLER)
+        local ok, err = agent.actuator.placeFromInventory(config.CART_ASSEMBLER)
         if not ok then return false, "cart assembler: " .. err end
     end
 
@@ -217,7 +162,7 @@ function M.deploy(setId)
     setPower(false)
 
     log("Colocando minecart contraption (%s)", set.label or setId)
-    local ok, err = placeItem(set.contraption, set.display_name)
+    local ok, err = agent.actuator.placeFromInventory(set.contraption, set.display_name)
     if not ok then return false, "minecart contraption: " .. err end
 
     sleep(config.SETTLE_DELAY)
@@ -242,14 +187,14 @@ function M.collect()
     end
 
     -- Comprueba el material antes de tocar nada
-    if not findSlot(config.WRENCH) then
+    if not agent.inventory.findSlot(config.WRENCH) then
         return false, "falta en el inventario: " .. config.WRENCH
     end
-    if not state.pickaxe_equipped and not findSlot(config.PICKAXE) then
+    if not state.pickaxe_equipped and not agent.inventory.findSlot(config.PICKAXE) then
         return false, "falta en el inventario: " .. config.PICKAXE
     end
 
-    local before = countItem(set.contraption, set.display_name)
+    local before = agent.inventory.countOf(set.contraption, set.display_name)
 
     log("Redstone %s = true", SIDE)
     setPower(true)
@@ -257,18 +202,18 @@ function M.collect()
 
     local ok, err = withPickaxe(state, function()
         log("Cavando con el pico (%s)", PICKAXE_SIDE)
-        local dug, derr = turtle.dig(PICKAXE_SIDE)
+        local dug, derr = agent.actuator.digFront(PICKAXE_SIDE)
         if not dug then log("Aviso: dig: %s", tostring(derr)) end
 
         log("Usando el wrench")
-        local placed, perr = placeItem(config.WRENCH)
+        local placed, perr = agent.actuator.placeFromInventory(config.WRENCH)
         if not placed then return false, "wrench: " .. perr end
         return true
     end)
     if not ok then return false, err end
 
     -- El wrench debe haber devuelto el carro: comprueba que llego al inventario
-    if countItem(set.contraption, set.display_name) <= before then
+    if agent.inventory.countOf(set.contraption, set.display_name) <= before then
         return false, "el wrench no devolvio el minecart contraption (el set sigue marcado como desplegado)"
     end
 
@@ -283,13 +228,12 @@ end
 -- @return table { deployed, since, pickaxe_equipped, powered, front }
 function M.status()
     local state = loadState()
-    local has, block = turtle.inspect()
     return {
         deployed = state.deployed,
         since = state.since,
         pickaxe_equipped = state.pickaxe_equipped == true,
         powered = redstone.getOutput(SIDE),
-        front = has and block.name or nil,
+        front = agent.sensor.frontBlockName(),
     }
 end
 

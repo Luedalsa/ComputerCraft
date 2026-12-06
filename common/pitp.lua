@@ -1,6 +1,6 @@
 -- pitp.lua
 -- PITP (Player Inventory Transfer Protocol): pedir y guardar items del almacenamiento
--- distribuido desde una turtle. Vive en common/ (pitpctl.lua es su CLI).
+-- distribuido desde una turtle (via el agente, agent.lua). Vive en common/ (pitpctl.lua es su CLI).
 -- Constantes y descripcion del flujo: pitp_config.lua.
 --
 -- Uso:
@@ -14,15 +14,12 @@
 local config = require("pitp_config")
 local deployerConfig = require("deployer_config")
 local deployer = require("deployer")
-
-assert(turtle, "pitp.lua debe ejecutarse en una turtle")
+local agent = require("agent")
 
 -- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
 local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")
 local epoch = assert(rawget(os, "epoch"), "os.epoch no disponible")
 local computerId = assert(rawget(os, "getComputerID"), "os.getComputerID no disponible")
-
-local SLOTS = 16
 
 local M = {}
 
@@ -221,30 +218,14 @@ local function pullToHopper(manager)
     return false, "el hopper no acepto el paquete (esta lleno o no esta en " .. config.HOPPER_DIRECTION .. ")"
 end
 
--- ------------------------------------------------------------------ inventario de la turtle
+-- ------------------------------------------------------------------ inventario del agente
 
-local function turtleCounts()
-    local counts = {}
-    for slot = 1, SLOTS do
-        local detail = turtle.getItemDetail(slot)
-        if detail then counts[detail.name] = (counts[detail.name] or 0) + detail.count end
-    end
-    return counts
-end
-
-local function emptySlots()
-    local n = 0
-    for slot = 1, SLOTS do
-        if turtle.getItemCount(slot) == 0 then n = n + 1 end
-    end
-    return n
-end
-
---- Espera a que `expected` (nombre -> cantidad) llegue al inventario respecto a `before`.
+--- Espera a que `expected` (nombre -> cantidad) llegue al inventario respecto al
+-- snapshot `before` (la entrega se confirma por el estado observado, no por el envio).
 local function waitForItems(before, expected)
     local deadline = now() + config.DELIVERY_TIMEOUT
     while true do
-        local current = turtleCounts()
+        local current = agent.inventory.snapshot()
         local missing = {}
         for name, count in pairs(expected) do
             local got = (current[name] or 0) - (before[name] or 0)
@@ -331,14 +312,14 @@ local function runBatch(ctx, stacks)
     local expected = {}
     for _, stack in ipairs(stacks) do expected[stack.name] = (expected[stack.name] or 0) + stack.count end
 
-    local free = emptySlots()
+    local free = agent.inventory.emptySlotCount()
     if free < #stacks then
         return false, ("la turtle necesita %d slots libres y tiene %d"):format(#stacks, free)
     end
     local ok, err = checkOwner(ctx.manager)
     if not ok then return false, err end
 
-    local before = turtleCounts()
+    local before = agent.inventory.snapshot()
     local address = M.newAddress()
 
     local sent, serr = pcall(function()
@@ -436,22 +417,19 @@ function M.store(filter)
 
     local protected = protectedItems()
     local stored = {}
-    for slot = 1, SLOTS do
-        local detail = turtle.getItemDetail(slot)
-        if detail and not protected[detail.name] and (not filter or detail.name:find(filter, 1, true)) then
-            turtle.select(slot)
-            turtle.dropDown()
-            -- dropDown suelta el stack entero; si queda algo, el inventario de abajo no cabe mas
-            local left = turtle.getItemCount(slot)
+    for slot, detail in agent.inventory.occupiedSlots() do
+        if not protected[detail.name] and (not filter or detail.name:find(filter, 1, true)) then
+            -- dropBelow suelta el stack entero; si queda algo, el inventario de abajo no cabe mas
+            local left = agent.actuator.dropBelow(slot)
             stored[detail.name] = (stored[detail.name] or 0) + (detail.count - left)
             if left > 0 then
-                turtle.select(1)
+                agent.inventory.resetCursor()
                 return false, ("el inventario de abajo no acepta mas (quedan %d de %s en la turtle)")
                     :format(left, detail.name), stored
             end
         end
     end
-    turtle.select(1)
+    agent.inventory.resetCursor()
     return true, stored
 end
 
