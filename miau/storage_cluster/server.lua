@@ -6,7 +6,8 @@
 --   1. coloca el minecart packet (rail + minecart + portable storage interface arriba)
 --   2. mueve lo pedido desde el periferico iron_vault al portable storage interface
 --   3. recoge el minecart packet
---   4. lo suelta en CART_OUTPUT para que llegue al inventory manager
+--   4. lo pasa al contenedor de entrada del inventory manager (@right) y le pide que lo
+--      importe al slot 18 del inventario del jugador
 --
 -- La solicitud/respuesta es una sola: el storage contesta cuando el cart ya esta listo
 -- (con su hash NBT definitivo). Si algo falla, contesta ok=false con el motivo.
@@ -271,19 +272,40 @@ end
 
 -- ------------------------------------------------------------------ entrega
 
---- Suelta el minecart recien recogido en el contenedor de salida.
+--- Indica si el slot PITP del jugador ya tiene el minecart con ese hash.
+-- @return boolean
+local function playerHasCart(manager, hash)
+    local ok, items = pcall(manager.list)
+    if not ok or type(items) ~= "table" then return false end
+    local item = items[pitp.PACKET_SLOT]
+    return item ~= nil
+        and protocol.isPacket(item)
+        and protocol.sameHash(item.nbt, hash)
+end
+
+--- Entrega el minecart recien recogido al jugador.
+-- La turtle suelta el cart en el contenedor de entrada del inventory manager
+-- (CART_OUTPUT, que debe estar en el lado CART_INPUT del manager) y el inventory manager
+-- lo importa desde ahi al slot PITP del jugador.
 -- @param slot number  ranura del inventario de la turtle con el cart
--- @param hash string  hash NBT esperado
+-- @param detail table  detalle del cart (name y nbt)
 -- @return boolean, string|nil
-local function deliverCart(slot, hash)
+local function deliverCart(slot, detail)
+    local manager, managerName, merr = waitPeripheral(
+        pitp.PERIPHERAL_TYPES.manager, config.INVENTORY_MANAGER_NAME, "inventory manager")
+    if not manager then return false, merr end
+
+    -- 1. Pasar el cart de la turtle al contenedor del lado CART_INPUT del manager.
     local deadline = now() + config.OUTPUT_TIMEOUT
     local warned = false
+    local dropped = false
     repeat
         local ok, err = agent.actuator.dropFromSlot(slot, config.CART_OUTPUT)
         if ok then
-            local detail = agent.inventory.detail(slot, true)
-            if not detail or not protocol.isPacket(detail) or not protocol.sameHash(detail.nbt, hash) then
-                return true
+            local left = agent.inventory.detail(slot, true)
+            if not left or not protocol.isPacket(left) or not protocol.sameHash(left.nbt, detail.nbt) then
+                dropped = true
+                break
             end
         elseif not warned then
             log("Aviso: no se pudo soltar el minecart: %s", tostring(err))
@@ -291,7 +313,35 @@ local function deliverCart(slot, hash)
         end
         sleep(pitp.POLL_INTERVAL)
     until now() >= deadline
-    return false, "el contenedor de salida no acepto el minecart packet"
+    if not dropped then
+        return false, "el contenedor de entrada del inventory manager no acepto el minecart packet"
+    end
+
+    -- 2. El inventory manager lo importa desde CART_INPUT al slot del jugador. Se comprueba
+    -- el slot en cada vuelta porque el cart_unloader del inventory manager puede haberlo
+    -- importado ya (entonces importItem devolveria 0 para siempre).
+    local filter = {
+        name = detail.name,
+        toSlot = pitp.PACKET_SLOT,
+        count = 1,
+        nbtHash = detail.nbt,
+    }
+    deadline = now() + config.OUTPUT_TIMEOUT
+    repeat
+        if playerHasCart(manager, detail.nbt) then return true end
+
+        local ok, moved, ierr = pcall(manager.importItem, config.CART_INPUT, filter)
+        if not ok then
+            return false, ("inventory manager (%s): %s"):format(tostring(managerName), tostring(moved))
+        end
+        if ierr then
+            return false, ("inventory manager (%s): %s"):format(tostring(managerName), tostring(ierr))
+        end
+        if (tonumber(moved) or 0) > 0 then return true end
+        sleep(pitp.POLL_INTERVAL)
+    until now() >= deadline
+    return false, ("el inventory manager no importo el minecart al slot %d del jugador")
+        :format(pitp.PACKET_SLOT)
 end
 
 -- ------------------------------------------------------------------ solicitud
@@ -371,7 +421,7 @@ local function serve(request)
         return errorResponse(id, "el minecart packet no tiene hash NBT")
     end
 
-    local delivered, derr = deliverCart(slot, detail.nbt)
+    local delivered, derr = deliverCart(slot, detail)
     if not delivered then
         dirtyHashes[detail.nbt] = true
         return errorResponse(id, derr)
