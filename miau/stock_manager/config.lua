@@ -13,7 +13,7 @@ return {
     -- (se prueban en orden, el nombre del tipo cambia segun la version del mod) y, opcional,
     -- el lado / nombre de red para desambiguar si hubiera varios del mismo tipo
     PERIPHERALS = {
-        stock_ticker = { types = { "Create_StockTicker", "stock_ticker" }, name = "right" },
-        redstone_requester = { types = { "Create_RedstoneRequester", "redstone_requester" }, name = "left" },
+        stock_ticker = { types = { "Create_StockTicker", "stock_ticker" } },
+        redstone_requester = { types = { "Create_RedstoneRequester", "redstone_requester" } },
     },
 }

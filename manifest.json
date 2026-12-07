@@ -14,7 +14,7 @@
     {"path":"miau/inventory_manager/config.lua","size":418,"sha":"86912c7dc6f3f395737a02ccc538654c4717d345"},
     {"path":"miau/inventory_manager/startup.lua","size":348,"sha":"526b6d64ed2b3b5428718908cfc551cadb32a766"},
     {"path":"miau/stock_manager/autocrafter.lua","size":3717,"sha":"6b3b9927115534f027be202a9b0f20650a09ba77"},
-    {"path":"miau/stock_manager/config.lua","size":855,"sha":"b6c886d4740862f5db6befc89c3aed7f14fbe440"},
+    {"path":"miau/stock_manager/config.lua","size":824,"sha":"e7e8c5ca2fa557ce694a3e7c3f8f12e1315a723f"},
     {"path":"miau/stock_manager/devices.lua","size":433,"sha":"ad3d7a2ad381baaa331ec0e380c5a1667cb2d482"},
     {"path":"miau/stock_manager/ingredients.lua","size":8417,"sha":"bdda84780c82a913ad30d980106c061a1db5ec80"},
     {"path":"miau/stock_manager/inventory.lua","size":515,"sha":"68d836db25c8420ab76a2e16321fe4ec404917d3"},
