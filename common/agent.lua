@@ -437,6 +437,27 @@ function peripherals.discover(selector)
     return nil
 end
 
+--- Descubre TODOS los endpoints que cumplen el selector (peripheral.find sobre cada tipo).
+-- Util cuando varios perifericos del mismo tipo son validos a la vez (p. ej. un modem
+-- cableado y otro inalambrico en la misma computadora). Sin duplicados por nombre fisico.
+-- @return table  lista de { endpoint = table, name = string, type = string } (vacia si no hay)
+function peripherals.discoverAll(selector)
+    local types, wantedName = parseSelector(selector)
+    local found, seen = {}, {}
+    for _, ptype in ipairs(types) do
+        -- find llama al filtro con (nombre, endpoint) por cada periferico de ese tipo
+        peripheralFind(ptype, function(name, endpoint)
+            if wantedName and name ~= wantedName then return false end
+            if not seen[name] then
+                seen[name] = true
+                found[#found + 1] = { endpoint = endpoint, name = name, type = ptype }
+            end
+            return true
+        end)
+    end
+    return found
+end
+
 --- Indica si hay ahora algun endpoint que cumple el selector.
 -- @return boolean
 function peripherals.isReachable(selector)

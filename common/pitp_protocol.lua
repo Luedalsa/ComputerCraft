@@ -34,23 +34,34 @@ function M.newRequestId()
     return ("%d-%d-%06d"):format(computerId(), epoch("utc"), math.random(0, 999999))
 end
 
---- Abre el modem que usara rednet. Se puede llamar varias veces: si ya esta abierto, no
--- vuelve a abrirlo. Devuelve el nombre fisico del modem (lado o nombre de red).
--- @return boolean, string|nil  ok + nombre, o false + error
+--- Abre TODOS los modems visibles para rednet (cableados e inalambricos). Una computadora
+-- puede tener un wired modem para ver el vault/PSI y otro inalambrico para hablar con los
+-- solicitantes; abrir solo el primero que aparezca puede dejar el servicio inalcanzable.
+-- Se puede llamar varias veces: los que ya estan abiertos no se vuelven a abrir.
+-- @return boolean, string|nil  ok + nombres fisicos abiertos separados por coma, o false + error
 function M.openModem()
-    local modem, name = agent.peripherals.discover(config.PERIPHERAL_TYPES.modem)
-    if not modem then return false, "no se encontro ningun modem" end
+    local found = agent.peripherals.discoverAll(config.PERIPHERAL_TYPES.modem)
+    if #found == 0 then return false, "no se encontro ningun modem" end
 
-    if rednet.isOpen and rednet.isOpen(name) then return true, name end
-
-    -- rednet.open no devuelve nada: lanza excepcion si el modem no existe o no se puede abrir.
-    local called, err = pcall(rednet.open, name)
-    if not called then
-        -- Otra parte del programa pudo abrirlo ya; eso no es un fallo para nosotros.
-        if tostring(err):lower():find("already open", 1, true) then return true, name end
-        return false, "rednet.open(" .. tostring(name) .. "): " .. tostring(err)
+    local opened, lastErr = {}, nil
+    for _, modem in ipairs(found) do
+        local name = modem.name
+        if rednet.isOpen and rednet.isOpen(name) then
+            opened[#opened + 1] = name
+        else
+            -- rednet.open no devuelve nada: lanza excepcion si el modem no se puede abrir.
+            local called, err = pcall(rednet.open, name)
+            -- Otra parte del programa pudo abrirlo ya; eso no es un fallo para nosotros.
+            if called or tostring(err):lower():find("already open", 1, true) then
+                opened[#opened + 1] = name
+            else
+                lastErr = "rednet.open(" .. tostring(name) .. "): " .. tostring(err)
+            end
+        end
     end
-    return true, name
+
+    if #opened == 0 then return false, lastErr end
+    return true, table.concat(opened, ",")
 end
 
 --- Envia un mensaje al storage: a su hostname si esta configurado y localizable, o por

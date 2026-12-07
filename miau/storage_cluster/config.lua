@@ -18,5 +18,10 @@ return {
     -- Tiempos (segundos)
     OUTPUT_TIMEOUT = 30,    -- esperando que el contenedor de salida acepte el minecart
     CHECK_INTERVAL = 10,    -- espera tras un error inesperado del bucle
-    REQUEST_MAX_AGE = 300,  -- solicitudes mas viejas se rechazan (llegaron tarde)
+
+    -- Cola de solicitudes (inbox del servidor). Con la cola llena se rechaza de inmediato
+    -- con "storage ocupado" (backpressure). La edad maxima de una solicitud esta en
+    -- pitp_config.REQUEST_MAX_AGE (se compara al sacarla de la cola, asi que la espera
+    -- en cola cuenta). Una cola larga solo sirve si QUEUE_MAX * ciclo cabe en ese margen.
+    QUEUE_MAX = 4,
 }

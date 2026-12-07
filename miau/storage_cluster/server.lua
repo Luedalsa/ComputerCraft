@@ -11,6 +11,12 @@
 -- La solicitud/respuesta es una sola: el storage contesta cuando el cart ya esta listo
 -- (con su hash NBT definitivo). Si algo falla, contesta ok=false con el motivo.
 --
+-- Arquitectura productor/consumidor: un listener recibe SIEMPRE por rednet y encola en el
+-- inbox; un worker atiende UNA solicitud a la vez (el ciclo fisico es un recurso exclusivo).
+-- Asi no se pierden solicitudes mientras el worker esta ocupado (un rednet_message que llega
+-- a una corrutina esperando otro evento se descarta). Con el inbox lleno se rechaza de
+-- inmediato (backpressure); lo caducado se rechaza al sacarlo de la cola.
+--
 -- Uso: lo arranca startup.lua (o ejecutar `server` a mano).
 
 local agent = require("agent")
@@ -23,6 +29,7 @@ local cart = require("pitp_cart")
 local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")
 local epoch = assert(rawget(os, "epoch"), "os.epoch no disponible")
 local rednet = assert(rawget(_G, "rednet"), "rednet no disponible")
+local parallel = assert(rawget(_G, "parallel"), "parallel no disponible")
 
 local function now()
     return epoch("utc") / 1000
@@ -298,7 +305,7 @@ local function serve(request)
     local entries, nerr = protocol.normalizeEntries(request.entries or request.items)
     if not entries then return errorResponse(id, nerr) end
 
-    if request.sentAt and (now() - request.sentAt) > config.REQUEST_MAX_AGE then
+    if request.sentAt and (now() - request.sentAt) > pitp.REQUEST_MAX_AGE then
         return errorResponse(id, "solicitud caducada; vuelve a pedirla")
     end
 
@@ -386,9 +393,55 @@ end
 
 -- ------------------------------------------------------------------ bucle principal
 
+local inbox = {} -- cola FIFO de { sender, message } pendientes de atender
+
+--- Listener: recibe sin parar, valida la forma del mensaje y lo encola (o rechaza si no cabe).
+local function listener()
+    while true do
+        local ok, sender, message = pcall(rednet.receive, pitp.PROTOCOL)
+        if not ok then
+            print("Error de rednet: " .. tostring(sender))
+            sleep(config.CHECK_INTERVAL)
+        elseif type(message) == "table" and message.type == protocol.REQUEST then
+            if message.id == nil then
+                print(("Solicitud de %s ignorada: no trae id"):format(tostring(sender)))
+            elseif #inbox >= config.QUEUE_MAX then
+                print(("Solicitud de %s (%s) rechazada: cola llena (%d)")
+                    :format(tostring(sender), tostring(message.id), #inbox))
+                local sent, err = rednet.send(sender, errorResponse(message.id,
+                    "storage ocupado; vuelve a intentarlo mas tarde"), pitp.PROTOCOL)
+                if not sent then print("No se pudo contestar: " .. tostring(err)) end
+            else
+                inbox[#inbox + 1] = { sender = sender, message = message }
+                print(("Solicitud de %s (%s) en cola (posicion %d)")
+                    :format(tostring(sender), tostring(message.id), #inbox))
+            end
+        end
+    end
+end
+
+--- Worker: saca solicitudes del inbox de una en una y contesta a cada remitente.
+local function worker()
+    while true do
+        local job = table.remove(inbox, 1)
+        if not job then
+            sleep(pitp.POLL_INTERVAL)
+        else
+            local message = job.message
+            print(("Atendiendo %s (%s)"):format(tostring(job.sender), tostring(message.id)))
+            local served, response = pcall(serve, message)
+            if not served then
+                response = errorResponse(message.id, tostring(response))
+            end
+            local sent, err = rednet.send(job.sender, response, pitp.PROTOCOL)
+            if not sent then print("No se pudo contestar: " .. tostring(err)) end
+        end
+    end
+end
+
 local function main()
-    local opened, modemName = protocol.openModem()
-    if not opened then error(modemName, 0) end
+    local opened, modemNames = protocol.openModem()
+    if not opened then error(modemNames, 0) end
 
     local hostname = pitp.STORAGE_HOSTNAME
     if hostname and hostname ~= "" then
@@ -399,24 +452,12 @@ local function main()
         end
     end
 
-    print(("storage_cluster PITP activo (modem: %s, host: %s)")
-        :format(tostring(modemName), tostring(hostname or "(sin host)")))
+    print(("storage_cluster PITP activo (modems: %s, host: %s, cola: %d)")
+        :format(tostring(modemNames), tostring(hostname or "(sin host)"), config.QUEUE_MAX))
 
-    while true do
-        local ok, sender, message = pcall(rednet.receive, pitp.PROTOCOL)
-        if not ok then
-            print("Error de rednet: " .. tostring(sender))
-            sleep(config.CHECK_INTERVAL)
-        elseif type(message) == "table" and message.type == protocol.REQUEST then
-            print(("Solicitud de %s (%s)"):format(tostring(sender), tostring(message.id)))
-            local served, response = pcall(serve, message)
-            if not served then
-                response = errorResponse(message.id, tostring(response))
-            end
-            local sent, err = rednet.send(sender, response, pitp.PROTOCOL)
-            if not sent then print("No se pudo contestar: " .. tostring(err)) end
-        end
-    end
+    -- Cada corrutina recibe solo los eventos de su filtro: el listener sigue recibiendo
+    -- rednet_message mientras el worker espera timers o respuestas de la turtle.
+    parallel.waitForAny(listener, worker)
 end
 
 main()

@@ -13,6 +13,13 @@
 --            minecart packet con la rutina de pitp_cart.lua.
 --   guardar: la turtle suelta los items en el inventario que tiene debajo.
 
+-- Presupuesto de tiempo de una solicitud (segundos). El solicitante espera la respuesta
+-- REQUEST_TIMEOUT desde que envia; el storage solo acepta una solicitud si, sumando lo que
+-- ya lleva de edad (cola incluida) y SERVICE_TIME_MAX, la respuesta llegara antes de que el
+-- solicitante se rinda. Si no, el cart quedaria huerfano en el slot del jugador.
+local REQUEST_TIMEOUT = 300
+local SERVICE_TIME_MAX = 90 -- peor caso de un ciclo: PSI 10 + transferencia 15+ + salida 30 + margen
+
 return {
     -- Rednet: todas las solicitudes/respuestas viajan por este protocolo.
     PROTOCOL = "miau.pitp",
@@ -66,7 +73,9 @@ return {
     POLL_INTERVAL = 0.5,
     SETTLE_DELAY = 1.5,           -- espera a que Create asiente contraption/PSI
     PERIPHERAL_TIMEOUT = 10,      -- esperando que aparezca un periferico
-    REQUEST_TIMEOUT = 300,        -- esperando la respuesta del storage por rednet
+    REQUEST_TIMEOUT = REQUEST_TIMEOUT,   -- esperando la respuesta del storage por rednet
+    SERVICE_TIME_MAX = SERVICE_TIME_MAX, -- duracion maxima esperada de atender una solicitud
+    REQUEST_MAX_AGE = REQUEST_TIMEOUT - SERVICE_TIME_MAX, -- el storage rechaza solicitudes mas viejas
     PACKET_TIMEOUT = 120,         -- esperando el minecart en el slot del jugador
     CART_TRANSFER_TIMEOUT = 90,   -- esperando que el minecart llegue a la turtle
     TRANSFER_STALL_TIMEOUT = 15,  -- sin mover nada hacia el PSI durante este tiempo = fallo
