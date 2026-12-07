@@ -2,12 +2,14 @@
 -- Controla el protocolo PITP desde la turtle (ver pitp.lua y pitp_config.lua).
 --
 -- Uso:
---   pitpctl request <item> <cantidad> [<item> <cantidad> ...] [--collect]
---                          pide items al almacenamiento; --collect recoge el set al terminar
+--   pitpctl request <item> <cantidad> [<item> <cantidad> ...]
+--                          pide items al almacenamiento y coloca el minecart packet.
+--                          Para fluidos usa fluid:<nombre> y para energia `energy`:
+--                          pitpctl request iron_ingot 64 fluid:minecraft:water 1000 energy 500
 --   pitpctl store [filtro] guarda los items de la turtle (solo los que contengan el filtro)
---   pitpctl flush          manda al hopper el paquete que haya en el slot del jugador
---   pitpctl inspect        muestra el item del slot del jugador y la direccion detectada
---   pitpctl status         muestra el estado de los perifericos
+--   pitpctl flush          manda al contenedor el minecart que haya en el slot del jugador
+--   pitpctl inspect        muestra el item del slot del jugador y su hash NBT
+--   pitpctl status         muestra el estado de los perifericos y del protocolo
 --
 -- Los items sin namespace se toman como minecraft:  (iron_ingot = minecraft:iron_ingot)
 
@@ -28,9 +30,22 @@ local function printCounts(counts)
     if #names == 0 then print("  (nada)") end
 end
 
+--- Imprime una lista normalizada de { kind, name, count }
+local function printEntries(entries)
+    for _, entry in ipairs(entries) do
+        if entry.kind == "energy" then
+            print(("  energia x%d"):format(entry.count))
+        else
+            print(("  %s x%d (%s)"):format(tostring(entry.name), entry.count, entry.kind))
+        end
+    end
+    if #entries == 0 then print("  (nada)") end
+end
+
 local function usage()
     print("Uso:")
-    print("  pitpctl request <item> <cantidad> [<item> <cantidad> ...] [--collect]")
+    print("  pitpctl request <item> <cantidad> [<item> <cantidad> ...]")
+    print("                   fluid:<fluido> <cantidad> / energy <cantidad>")
     print("  pitpctl store [filtro]")
     print("  pitpctl flush")
     print("  pitpctl inspect")
@@ -38,33 +53,36 @@ local function usage()
 end
 
 if cmd == "request" then
-    local items, collect = {}, false
-    local rest = {}
-    for i = 2, #args do
-        if args[i] == "--collect" then
-            collect = true
-        else
-            rest[#rest + 1] = args[i]
-        end
-    end
-    if #rest == 0 or #rest % 2 ~= 0 then
-        printError("Cada item necesita su cantidad: pitpctl request <item> <cantidad> ...")
+    if #args < 3 or (#args - 1) % 2 ~= 0 then
+        printError("Cada entrada necesita su cantidad: pitpctl request <item> <cantidad> ...")
         return
     end
-    for i = 1, #rest, 2 do
-        local count = tonumber(rest[i + 1])
+
+    local entries = {}
+    for i = 2, #args, 2 do
+        local token, countText = args[i], args[i + 1]
+        local count = tonumber(countText)
         if not count then
-            printError("Cantidad invalida para " .. rest[i] .. ": " .. rest[i + 1])
+            printError("Cantidad invalida para " .. token .. ": " .. countText)
             return
         end
-        items[#items + 1] = { name = rest[i], count = count }
+
+        local kind, name = "item", token
+        if token == "energy" then
+            kind, name = "energy", nil
+        elseif token:sub(1, 5) == "item:" then
+            kind, name = "item", token:sub(6)
+        elseif token:sub(1, 6) == "fluid:" then
+            kind, name = "fluid", token:sub(7)
+        end
+        entries[#entries + 1] = { kind = kind, name = name, count = count }
     end
 
-    local ok, result, warning = pitp.request(items, { collect = collect })
+    local ok, result, extra = pitp.request(entries)
     if ok then
-        print("Recibido:")
-        printCounts(result)
-        if warning then printError(warning) end
+        print("Pedido entregado:")
+        printEntries(result)
+        if extra and extra.hash then print("Hash NBT: " .. extra.hash) end
     else
         printError(result)
     end
@@ -91,23 +109,22 @@ elseif cmd == "inspect" then
     if err then
         printError(err)
     elseif not item then
-        print(("El slot %d del jugador esta vacio"):format(config.PACKAGE_SLOT))
+        print(("El slot %d del jugador esta vacio"):format(config.PACKET_SLOT))
     else
         print(textutils.serialise(item))
-        print("Direccion detectada: " .. (pitp.packageAddress(item) or "(ninguna)"))
+        print("Hash NBT: " .. tostring(item.nbt or "(ninguno)"))
     end
 
 elseif cmd == "status" then
     local s = pitp.status()
     local function yesno(v) return v and "si" or "no" end
-    print("Set desplegado: " .. (s.deployed or "ninguno"))
-    print("Redstone requester: " .. yesno(s.requester))
-    print("Stock ticker: " .. yesno(s.ticker))
+    print("Modem: " .. yesno(s.modem))
     print("Inventory manager: " .. yesno(s.manager))
     if s.manager then
         print("Dueno de la memory card: " .. (s.owner and tostring(s.owner) or "(sin memory card o desconectado)"))
     end
-    print(("Slot del jugador: %d   Hopper: %s"):format(config.PACKAGE_SLOT, config.HOPPER_DIRECTION))
+    print(("Slot del jugador: %d   Contenedor: %s"):format(s.packet_slot, s.hopper))
+    print("Storage en rednet: " .. tostring(s.storage_hostname or "(difusion)"))
 
 else
     usage()

@@ -1,65 +1,73 @@
 -- pitp_config.lua
 -- Constantes del protocolo PITP (Player Inventory Transfer Protocol). No contiene logica.
--- Vive en common/: lo usan las turtles (pitp.lua) y el inventory manager
--- (miau/inventory_manager/barrel_unloader.lua), que deben coincidir en el slot.
+-- Vive en common/: lo usan la turtle solicitante (pitp.lua), el inventario del jugador
+-- (miau/inventory_manager/cart_unloader.lua) y el servidor de almacenamiento
+-- (miau/storage_cluster/server.lua), que deben coincidir en nombres, slot y protocolo.
 --
--- Resumen del protocolo (el jugador ligado a la memory card es el "bus"):
---   pedir:   la turtle pide items con una direccion aleatoria -> el paquete llega al barril
---            del inventory manager fijo -> barrel_unloader lo pone en PACKAGE_SLOT del jugador
---            -> la turtle ve su direccion en ese slot y lo pasa al hopper de su inventory
---            manager -> packager -> inventario de la turtle.
+-- Resumen del protocolo (el transporte fisico es un minecart packet, no un paquete de Create):
+--   pedir:   una computadora envia por rednet una lista de items/fluidos/energia.
+--            El storage coloca el minecart, transfiere lo pedido desde el iron vault al
+--            portable storage interface, recoge el minecart y contesta con su hash NBT.
+--            El inventory manager mueve el minecart desde su lado derecho al slot 18
+--            del jugador; la computadora solicitante comprueba el hash NBT y coloca el
+--            minecart packet con la rutina de pitp_cart.lua.
 --   guardar: la turtle suelta los items en el inventario que tiene debajo.
 
 return {
-    -- Peripheralset (label, clave de deployer_config.SETS) que necesita el protocolo.
-    -- Es un minecart contraption con ese nombre de item.
-    SET_LABEL = "miau.peripheralset.stock_requester",
+    -- Rednet: todas las solicitudes/respuestas viajan por este protocolo.
+    PROTOCOL = "miau.pitp",
+    -- Nombre con el que el storage se anuncia en rednet (rednet.host). Si es nil, el
+    -- solicitante difunde la peticion y el storage responde al remitente.
+    STORAGE_HOSTNAME = "miau.storage_cluster",
 
-    -- Slot del inventario del jugador donde se deja el paquete.
+    -- Slot del inventario del jugador donde el inventory manager deja el minecart.
     -- Es la numeracion de Advanced Peripherals 0.8 (claves de list() / toSlot / fromSlot),
-    -- que empieza en 1. Si dudas de la numeracion, usa `pitpctl inspect` con un paquete puesto.
-    PACKAGE_SLOT = 18,
+    -- que empieza en 1. Si dudas de la numeracion, usa `pitpctl inspect` con un cart puesto.
+    PACKET_SLOT = 18,
 
-    -- Direccion aleatoria de cada pedido (se compara sin distinguir mayusculas)
-    ADDRESS_LENGTH = 10,
-    ADDRESS_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789",
-
-    -- Un item es un paquete si su nombre contiene este texto (create:cardboard_package_10x12, ...)
-    PACKAGE_NAME_MATCH = "package",
-
-    -- Filtros con los que el inventory manager fijo busca paquetes en el barril (se prueban en
-    -- orden). Cuando compruebes cual funciona en tu version, deja solo ese para no gastar llamadas.
-    PACKAGE_FILTERS = {
-        { tag = "create:packages" },
-        { name = "create:cardboard_package_10x12" },
-        { name = "create:cardboard_package_10x8" },
-        { name = "create:cardboard_package_12x10" },
-        { name = "create:cardboard_package_12x12" },
+    -- El "paquete" ahora es un minecart con nombre visible (display name) concreto.
+    -- El nombre de registro puede variar (minecart normal, minecart contraption de
+    -- Create...), asi que la identidad real es el display name; los nombres de registro
+    -- solo se usan como respaldo y para los filtros de inventario, que solo aceptan
+    -- `name`. Si tu modpack usa otro, anadelo a CART_ITEMS.
+    CART_DISPLAY_NAME = "miau.packet.minecart",
+    CART_ITEMS = {
+        "minecraft:minecart",
+        "create:minecart_contraption",
+        "create:chest_minecart_contraption",
     },
 
-    -- Direccion (respecto al inventory manager de la turtle) del hopper al que se pasa el paquete
+    -- Materiales que la turtle necesita para colocar/recoger un minecart packet
+    RAIL = "minecraft:rail",
+    PORTABLE_STORAGE_INTERFACE = "create:portable_storage_interface",
+    WRENCH = "create:wrench",                 -- no se equipa: se usa con place()
+    PICKAXE = "minecraft:diamond_pickaxe",    -- se equipa para digUp()
+    PICKAXE_SIDE = "right",                   -- "left" | "right"
+
+    -- Direccion (respecto al inventory manager) del inventario al que la turtle
+    -- solicitante saca el minecart del slot del jugador. Ese contenedor debe llevar
+    -- el minecart de vuelta al inventario de la turtle (hopper, cinta, etc.).
     HOPPER_DIRECTION = "@back",
 
-    -- Perifericos del set. Se descubren con peripheral.find (tipo EXACTO, via el agente);
-    -- cada entrada es una lista de tipos candidatos que se prueban en orden, porque el nombre
-    -- del tipo cambia segun la version del mod. Si el tuyo no esta, anadelo: `peripherals`
-    -- (programa de CC) muestra el tipo de cada periferico conectado.
+    -- Perifericos. Se descubren con agent.peripherals.discover (peripheral.find por tipo);
+    -- cada entrada es una lista de tipos candidatos que se prueban en orden.
     PERIPHERAL_TYPES = {
-        requester = { "Create_RedstoneRequester", "redstone_requester" },
-        ticker = { "Create_StockTicker", "stock_ticker" },
+        modem = { "modem" },
         manager = { "inventory_manager" },
+        iron_vault = { "create_iron_vaults:iron_vault", "iron_vault" },
+        portable_storage_interface = {
+            "create_portable_storage_interface",
+            "create:portable_storage_interface",
+            "portable_storage_interface",
+        },
     },
-    REQUESTER_CONFIGURATION = "strict", -- como devices.lua del stock manager (nil para no tocarlo)
-
-    -- Un paquete lleva como maximo tantos stacks como slots tiene el redstone requester
-    MAX_STACKS_PER_PACKAGE = 9,
-    DEFAULT_STACK_SIZE = 64, -- si el stock ticker no informa el maxCount del item
-    CHECK_STOCK = true,      -- rechaza el pedido si el stock ticker indica que no hay suficiente
 
     -- Tiempos (segundos)
     POLL_INTERVAL = 0.5,
-    PERIPHERAL_TIMEOUT = 10, -- esperando que los perifericos aparezcan tras desplegar el set
-    PACKAGE_TIMEOUT = 120,   -- esperando el paquete en el slot del jugador
-    HOPPER_TIMEOUT = 30,     -- esperando espacio en el hopper
-    DELIVERY_TIMEOUT = 60,   -- esperando los items en la turtle tras pasar el paquete al hopper
+    SETTLE_DELAY = 1.5,           -- espera a que Create asiente contraption/PSI
+    PERIPHERAL_TIMEOUT = 10,      -- esperando que aparezca un periferico
+    REQUEST_TIMEOUT = 300,        -- esperando la respuesta del storage por rednet
+    PACKET_TIMEOUT = 120,         -- esperando el minecart en el slot del jugador
+    CART_TRANSFER_TIMEOUT = 90,   -- esperando que el minecart llegue a la turtle
+    TRANSFER_STALL_TIMEOUT = 15,  -- sin mover nada hacia el PSI durante este tiempo = fallo
 }

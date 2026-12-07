@@ -1,7 +1,7 @@
 -- agent.lua
 -- Agent: la frontera entre la logica del sistema y el nodo fisico (turtle, inventory
 -- manager, ...). Es el UNICO modulo que toca las APIs `turtle` y `peripheral`; el resto
--- del codigo (deployer, pitp, barrel_unloader, stock manager...) habla con el agente y
+-- del codigo (deployer, pitp, cart_unloader, stock manager...) habla con el agente y
 -- nunca con el hardware directamente. Es el patron adapter / anti-corruption layer de un
 -- sistema distribuido: si cambia el nodo (otra version de CC:Tweaked, otro tipo de
 -- actuador, un mock para pruebas), solo cambia este archivo.
@@ -17,7 +17,7 @@
 --
 -- Las partes de turtle (sensor, actuator, tool, inventory) solo funcionan en una turtle;
 -- en otra computadora fallan con un error claro. peripherals y panic sirven en cualquier
--- computadora, por eso barrel_unloader (inventory manager) tambien usa el agente.
+-- computadora, por eso cart_unloader (inventory manager) tambien usa el agente.
 --
 -- Peripheral API: de `peripheral` se usa find() para descubrir endpoints por tipo (como en
 -- service discovery) y, solo para el listado de diagnostico peripherals.listEndpoints(),
@@ -104,6 +104,13 @@ function sensor.frontBlockName()
     return has and block.name or nil
 end
 
+--- Nombre del bloque que hay encima (nil si esta libre).
+-- @return string|nil
+function sensor.upBlockName()
+    local has, block = turtleNode().inspectUp()
+    return has and block.name or nil
+end
+
 -- ------------------------------------------------------------------ inventory
 
 --- Texto legible de un item: "nombre" o "nombre (nombre visible)".
@@ -161,6 +168,13 @@ function inventory.emptySlotCount()
         if t.getItemCount(slot) == 0 then n = n + 1 end
     end
     return n
+end
+
+--- Detalle de una ranura. Sin `detailed` incluye el hash NBT basico (`nbt`), que es lo
+-- que usa PITP para identificar el minecart packet; con `detailed` incluye displayName...
+-- @return table|nil
+function inventory.detail(slot, detailed)
+    return turtleNode().getItemDetail(slot, detailed)
 end
 
 --- Snapshot del inventario: { nombre = cantidad total } en este instante.
@@ -223,13 +237,52 @@ end
 
 --- Quita lo equipado en `side` y lo deja en la ranura `slot`, que debe estar vacia
 -- (equipar con una ranura vacia seleccionada desequipa y devuelve el item al inventario).
--- La API no permite consultar que hay equipado, asi que quien llama debe llevar la cuenta.
 -- @return boolean, string|nil
 function tool.unequipIntoSlot(side, slot)
     return equip(side, slot)
 end
 
+--- Detalle de lo que hay equipado en `side` (nil si no hay nada o la API no lo soporta).
+-- @return table|nil
+function tool.equipped(side)
+    local t = turtleNode()
+    tool.assertValidSide(side, "side")
+    local ok, detail
+    if side == "left" then
+        ok, detail = pcall(function() return t.getEquippedLeft() end)
+    else
+        ok, detail = pcall(function() return t.getEquippedRight() end)
+    end
+    return ok and detail or nil
+end
+
 -- ------------------------------------------------------------------ actuator
+
+-- Lado -> funcion de la turtle que coloca/usar el item seleccionado en ese lado
+local PLACE_FUNCTION_BY_SIDE = {
+    front = "place",
+    up = "placeUp",
+    down = "placeDown",
+}
+
+-- Lado -> funcion de la turtle que suelta el stack seleccionado en ese lado
+local DROP_FUNCTION_BY_SIDE = {
+    front = "drop",
+    up = "dropUp",
+    down = "dropDown",
+}
+
+--- Gira la turtle 90 grados (no consume combustible).
+-- @return boolean, string|nil
+function actuator.turnRight()
+    return turtleNode().turnRight()
+end
+
+--- Gira la turtle 90 grados a la izquierda (no consume combustible).
+-- @return boolean, string|nil
+function actuator.turnLeft()
+    return turtleNode().turnLeft()
+end
 
 --- Cava el bloque de delante con la herramienta equipada en `toolSide`.
 -- @return boolean, string|nil
@@ -239,18 +292,57 @@ function actuator.digFront(toolSide)
     return t.dig(toolSide)
 end
 
---- Selecciona el item y lo coloca / usa delante.
+--- Cava el bloque de arriba con la herramienta equipada en `toolSide`.
 -- @return boolean, string|nil
-function actuator.placeFromInventory(name, displayName)
+function actuator.digUp(toolSide)
     local t = turtleNode()
+    tool.assertValidSide(toolSide, "toolSide")
+    return t.digUp(toolSide)
+end
+
+--- Selecciona el item y lo coloca / usa en `side` (front, up o down).
+-- @return boolean, string|nil
+local function placeFromInventory(side, name, displayName)
+    local t = turtleNode()
+    local fn = PLACE_FUNCTION_BY_SIDE[side]
+    if not fn then return false, "lado invalido: " .. tostring(side) end
+
     local slot = inventory.findSlot(name, displayName)
+    if not slot and displayName ~= nil then
+        -- displayName es opcional: si el detalle no lo informa, basta con el nombre
+        slot = inventory.findSlot(name)
+    end
     if not slot then
         return false, "no hay " .. inventory.describe(name, displayName) .. " en el inventario"
     end
     t.select(slot)
-    local ok, err = t.place()
+    local ok, err = t[fn]()
     if not ok then return false, tostring(err) end
     return true
+end
+
+--- Selecciona la ranura `slot` y coloca / usa su item en `side` (front, up o down).
+-- @return boolean, string|nil
+function actuator.placeFromSlot(slot, side)
+    local t = turtleNode()
+    local fn = PLACE_FUNCTION_BY_SIDE[side or "front"]
+    if not fn then return false, "lado invalido: " .. tostring(side) end
+    t.select(slot)
+    local ok, err = t[fn]()
+    if not ok then return false, tostring(err) end
+    return true
+end
+
+--- Selecciona el item y lo coloca / usa delante.
+-- @return boolean, string|nil
+function actuator.placeFromInventory(name, displayName)
+    return placeFromInventory("front", name, displayName)
+end
+
+--- Selecciona el item y lo coloca / usa arriba.
+-- @return boolean, string|nil
+function actuator.placeUpFromInventory(name, displayName)
+    return placeFromInventory("up", name, displayName)
 end
 
 --- Suelta hacia abajo el stack entero de la ranura `slot`.
@@ -260,6 +352,38 @@ function actuator.dropBelow(slot)
     t.select(slot)
     t.dropDown()
     return t.getItemCount(slot)
+end
+
+--- Suelta el stack de la ranura `slot` en `side` (front, back, left, right, up o down).
+-- Para los lados que la turtle no tiene como funcion directa (back/left/right) gira,
+-- suelta y vuelve a la orientacion original.
+-- @return boolean, string|nil
+function actuator.dropFromSlot(slot, side)
+    local t = turtleNode()
+    t.select(slot)
+
+    if DROP_FUNCTION_BY_SIDE[side] then
+        return t[DROP_FUNCTION_BY_SIDE[side]]()
+    end
+
+    if side == "back" then
+        t.turnRight(); t.turnRight()
+        local ok, err = t.drop()
+        t.turnRight(); t.turnRight()
+        return ok, err
+    elseif side == "left" then
+        t.turnLeft()
+        local ok, err = t.drop()
+        t.turnRight()
+        return ok, err
+    elseif side == "right" then
+        t.turnRight()
+        local ok, err = t.drop()
+        t.turnLeft()
+        return ok, err
+    end
+
+    return false, "lado invalido: " .. tostring(side)
 end
 
 -- ------------------------------------------------------------------ peripherals

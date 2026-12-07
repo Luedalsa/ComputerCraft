@@ -1,13 +1,22 @@
 -- config.lua
--- Constantes del inventory manager. No contiene logica.
--- Las del protocolo PITP (slot del paquete, filtros) estan en common/pitp_config.lua.
+-- Constantes del storage cluster (servidor PITP). No contiene logica.
+-- Las constantes compartidas con el protocolo (minecart, slot, tiempos, tipos de
+-- periferico...) estan en common/pitp_config.lua.
 
 return {
-    -- Barril sobre el inventory manager (barrel_unloader.lua)
-    BARREL_DIRECTION = "@up",     -- direccion del barril respecto al inventory manager
-    BARREL_POLL_INTERVAL = 0.25,  -- segundos entre revisiones (los barriles no emiten eventos)
-    CHECK_INTERVAL = 10,          -- espera tras un error (ej. periferico desconectado)
+    -- Lado de la turtle donde se suelta el minecart packet ya recogido. Ese contenedor
+    -- tiene que llevar el cart hasta el inventario manager; el inventory manager lo
+    -- importa desde su propio lado derecho (@right) al slot 18 del jugador.
+    -- Valores: "front", "back", "left", "right", "up", "down".
+    CART_OUTPUT = "down",
 
-    -- Segundos con un paquete PITP en el slot antes de avisar de que nadie lo recoge
-    STALE_PACKAGE_WARNING = 300,
+    -- Nombres fisicos opcionales para desambiguar si hay varios perifericos del mismo
+    -- tipo conectados a la turtle (lado o nombre de red). nil = el primero que aparezca.
+    IRON_VAULT_NAME = nil,
+    PORTABLE_STORAGE_INTERFACE_NAME = nil,
+
+    -- Tiempos (segundos)
+    OUTPUT_TIMEOUT = 30,    -- esperando que el contenedor de salida acepte el minecart
+    CHECK_INTERVAL = 10,    -- espera tras un error inesperado del bucle
+    REQUEST_MAX_AGE = 300,  -- solicitudes mas viejas se rechazan (llegaron tarde)
 }

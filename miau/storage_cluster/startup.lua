@@ -1,10 +1,10 @@
 -- startup.lua
--- Punto de entrada del inventory manager: ejecuta el descargador del barril.
+-- Punto de entrada del storage cluster: ejecuta el servidor PITP.
 --
--- Esta computadora (label miau.inventory_manager) solo se ocupa del inventario:
--- vaciar el barril hacia el jugador. No ejecuta tareas del stock manager.
+-- Esta computadora/turtle vive junto al almacenamiento: atiende solicitudes por rednet,
+-- llena y entrega minecart packets (ver server.lua).
 
 local shell = _ENV["shell"]
 
 assert(shell, "shell no disponible")
-shell.run("barrel_unloader")
+shell.run("server")
