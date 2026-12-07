@@ -1,19 +1,18 @@
 -- devices.lua
--- Conecta los perifericos declarados en config y los expone ya envueltos.
+-- Descubre los perifericos declarados en config y los expone ya envueltos.
 
+local agent = require("agent")
 local config = require("config")
-local periph = require("peripherals")
 
-for id, target in pairs(config.PERIPHERALS) do
-    periph.register(id, target)
+local devices = {}
+
+for id, selector in pairs(config.PERIPHERALS) do
+    devices[id] = assert(
+        agent.peripherals.discover(selector),
+        "periferico '" .. id .. "' no esta conectado"
+    )
 end
 
-local stock_ticker = assert(periph.get("Create_StockTicker"), "stock_ticker no esta conectado")
-local redstone_requester = assert(periph.get("Create_RedstoneRequester"), "redstone_requester no esta conectado")
+devices.redstone_requester.setConfiguration("strict")
 
-redstone_requester.setConfiguration("strict")
-
-return {
-    stock_ticker = stock_ticker,
-    redstone_requester = redstone_requester,
-}
+return devices
