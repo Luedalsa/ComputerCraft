@@ -2,7 +2,7 @@
 -- Controla el set de perifericos desde la turtle.
 --
 -- Uso:
---   setctl deploy [set]   despliega un set (por defecto config.DEFAULT_SET)
+--   setctl deploy [label] despliega un peripheralset (por defecto config.DEFAULT_SET)
 --   setctl collect        recoge el set desplegado
 --   setctl status         muestra el estado
 --   setctl forget         olvida el estado guardado (si recogiste el set a mano)
@@ -12,18 +12,18 @@ local deployer = require("deployer")
 
 local cmd, arg = ...
 
-local function setIds()
-    local ids = {}
-    for id in pairs(config.SETS) do ids[#ids + 1] = id end
-    table.sort(ids)
-    return ids
+local function setLabels()
+    local labels = {}
+    for label in pairs(config.SETS) do labels[#labels + 1] = label end
+    table.sort(labels)
+    return labels
 end
 
 if cmd == "deploy" then
-    local setId = arg or config.DEFAULT_SET
-    local ok, err = deployer.deploy(setId)
+    local label = arg or config.DEFAULT_SET
+    local ok, err = deployer.deploy(label)
     if ok then
-        print("Set desplegado: " .. setId)
+        print("Set desplegado: " .. label)
     else
         printError(err)
     end
@@ -44,7 +44,7 @@ elseif cmd == "status" then
     if s.pickaxe_equipped then
         print("Aviso: el pico figura como equipado (ejecucion interrumpida)")
     end
-    print("Sets disponibles: " .. table.concat(setIds(), ", "))
+    print("Sets disponibles: " .. table.concat(setLabels(), ", "))
 
 elseif cmd == "forget" then
     deployer.forget()
@@ -52,9 +52,9 @@ elseif cmd == "forget" then
 
 else
     print("Uso:")
-    print("  setctl deploy [set]")
+    print("  setctl deploy [label]")
     print("  setctl collect")
     print("  setctl status")
     print("  setctl forget")
-    print("Sets: " .. table.concat(setIds(), ", "))
+    print("Sets: " .. table.concat(setLabels(), ", "))
 end

@@ -13,6 +13,7 @@
 --
 -- Uso: lo arranca startup.lua (o ejecutar `barrel_unloader` a mano).
 
+local agent = require("agent")
 local config = require("config")
 local pitp = require("pitp_config")
 
@@ -84,7 +85,7 @@ end
 -- @return number  cantidad de items movidos
 local function drain()
     -- Se busca en cada ciclo para tolerar desconexiones/reconexiones
-    local manager = peripheral.find("inventory_manager")
+    local manager = agent.peripherals.discover("inventory_manager")
     if not manager then
         error("no se encontro el periferico inventory_manager", 0)
     end

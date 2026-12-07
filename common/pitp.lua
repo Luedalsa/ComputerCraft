@@ -6,6 +6,7 @@
 -- Uso:
 --   local pitp = require("pitp")
 --   local ok, delivered = pitp.request({ { name = "minecraft:iron_ingot", count = 64 } })
+--   local ok, delivered = pitp.requestPackage({ { name = "minecraft:iron_ingot", count = 64 } })
 --   local ok, stored = pitp.store()
 --   local ok, msg = pitp.flush()
 --
@@ -54,51 +55,42 @@ end
 
 -- ------------------------------------------------------------------ perifericos
 
-local function normalize(text)
-    return (tostring(text):lower():gsub("[^%w]", ""))
-end
-
---- Primer periferico cuyo tipo contiene `want` (ya normalizado).
-local function findPeripheral(want)
-    for _, name in ipairs(peripheral.getNames()) do
-        for _, ptype in ipairs({ peripheral.getType(name) }) do
-            if normalize(ptype):find(want, 1, true) then
-                return peripheral.wrap(name), name
-            end
-        end
-    end
-    return nil
-end
-
-local function waitPeripheral(want, label)
+--- Espera a descubrir un endpoint (selector de config.PERIPHERAL_TYPES) tras desplegar el set.
+local function waitPeripheral(selector, label)
     local deadline = now() + config.PERIPHERAL_TIMEOUT
     repeat
-        local found = findPeripheral(want)
+        local found = agent.peripherals.discover(selector)
         if found then return found end
         sleep(config.POLL_INTERVAL)
     until now() >= deadline
     return nil, "no se encontro el periferico " .. label
 end
 
+--- Exige que el peripheralset exista: ya desplegado, o en el inventario de la turtle.
+-- Si no existe en ninguno de los dos sitios no se puede cumplir el contrato: panico.
+local function requireSet()
+    if not deployer.locate(config.SET_LABEL) then
+        agent.panic("peripheralset.missing",
+            ("falta el peripheralset %s (ni desplegado ni en el inventario de la turtle)"):format(config.SET_LABEL))
+    end
+end
+
 --- Despliega el set si hace falta (solo puede haber uno desplegado a la vez).
 -- @return boolean, string|nil
 local function ensureSet()
     local state = deployer.status()
-    if state.deployed == config.SET_ID then return true end
+    if state.deployed == config.SET_LABEL then return true end
     if state.deployed then
         return false, ("hay otro set desplegado (%s); recogelo con 'setctl collect'"):format(state.deployed)
     end
-    log("Desplegando el set %s", config.SET_ID)
-    return deployer.deploy(config.SET_ID)
+    log("Desplegando el set %s", config.SET_LABEL)
+    return deployer.deploy(config.SET_LABEL)
 end
 
---- Despliega el set si hace falta y devuelve los perifericos: { requester, manager, ticker }.
+--- Con el set ya desplegado, descubre sus endpoints: { requester, manager, ticker }.
 -- El stock ticker es opcional (solo sirve para validar el stock y los tamanos de stack).
 -- @return table|nil, string|nil
-local function connect()
-    local deployed, derr = ensureSet()
-    if not deployed then return nil, derr end
-
+local function attach()
     local types = config.PERIPHERAL_TYPES
     local requester, err = waitPeripheral(types.requester, "redstone requester")
     if not requester then return nil, err end
@@ -108,8 +100,16 @@ local function connect()
     return {
         requester = requester,
         manager = manager,
-        ticker = findPeripheral(types.ticker),
+        ticker = agent.peripherals.discover(types.ticker),
     }
+end
+
+--- Despliega el set si hace falta y devuelve sus endpoints.
+-- @return table|nil, string|nil
+local function connect()
+    local deployed, derr = ensureSet()
+    if not deployed then return nil, derr end
+    return attach()
 end
 
 --- Falla si la memory card no tiene dueno conectado (getOwner devuelve nil).
@@ -346,6 +346,39 @@ local function runBatch(ctx, stacks)
     return true, expected
 end
 
+--- Con el set desplegado y conectado: valida el stock y entrega los paquetes del pedido.
+-- @param ctx table  endpoints de attach()
+-- @param list table  pedido ya normalizado
+-- @param maxPackages number|nil  limite de paquetes (nil = sin limite)
+-- @return boolean, table|string  true + { nombre = cantidad recibida }, o false + error
+local function fulfil(ctx, list, maxPackages)
+    local stock = readStock(ctx.ticker)
+    if stock and config.CHECK_STOCK then
+        local short = {}
+        for _, item in ipairs(list) do
+            local have = stock[item.name] and stock[item.name].count or 0
+            if have < item.count then
+                short[#short + 1] = ("%s (hay %d, pides %d)"):format(item.name, have, item.count)
+            end
+        end
+        if #short > 0 then return false, "stock insuficiente: " .. table.concat(short, ", ") end
+    end
+
+    local batches = buildBatches(list, stock)
+    if maxPackages and #batches > maxPackages then
+        return false, ("el pedido necesita %d paquetes y solo se permiten %d"):format(#batches, maxPackages)
+    end
+
+    local delivered = {}
+    for i, stacks in ipairs(batches) do
+        if #batches > 1 then log("Paquete %d de %d", i, #batches) end
+        local ok, result = runBatch(ctx, stacks)
+        if not ok then return false, result end
+        for name, count in pairs(result) do delivered[name] = (delivered[name] or 0) + count end
+    end
+    return true, delivered
+end
+
 --- Pide items al almacenamiento distribuido.
 -- Los pedidos grandes se reparten en varios paquetes que se piden de uno en uno.
 -- @param items table  lista de { name = "mod:item", count = n }
@@ -362,26 +395,8 @@ function M.request(items, opts)
     local ctx, cerr = connect()
     if not ctx then return false, cerr end
 
-    local stock = readStock(ctx.ticker)
-    if stock and config.CHECK_STOCK then
-        local short = {}
-        for _, item in ipairs(list) do
-            local have = stock[item.name] and stock[item.name].count or 0
-            if have < item.count then
-                short[#short + 1] = ("%s (hay %d, pides %d)"):format(item.name, have, item.count)
-            end
-        end
-        if #short > 0 then return false, "stock insuficiente: " .. table.concat(short, ", ") end
-    end
-
-    local delivered = {}
-    local batches = buildBatches(list, stock)
-    for i, stacks in ipairs(batches) do
-        if #batches > 1 then log("Paquete %d de %d", i, #batches) end
-        local ok, result = runBatch(ctx, stacks)
-        if not ok then return false, result end
-        for name, count in pairs(result) do delivered[name] = (delivered[name] or 0) + count end
-    end
+    local ok, delivered = fulfil(ctx, list)
+    if not ok then return false, delivered end
 
     if opts.collect then
         local ok, collectErr = deployer.collect()
@@ -390,6 +405,48 @@ function M.request(items, opts)
         end
     end
     return true, delivered
+end
+
+--- Obtiene UN paquete de items del almacenamiento distribuido (adquirir -> usar -> liberar).
+--   1. Exige el peripheralset config.SET_LABEL (desplegado o en el inventario); si no existe,
+--      agent.panic (stub) y no se hace nada mas.
+--   2. Lo despliega con normalidad; si hay otro set estorbando devuelve false + error.
+--   3. Pide el paquete y espera a que sus items lleguen a la turtle.
+--   4. Vuelve a guardar el set al terminar, haya salido bien o mal (liberacion).
+-- Si el pedido no cabe en un paquete (mas de MAX_STACKS_PER_PACKAGE stacks) falla sin pedir nada.
+-- Si el pedido falla despues de enviarse, el paquete puede llegar tarde y quedarse en el slot del
+-- jugador: se libera con `pitpctl flush` (despliega el set otra vez).
+-- @param items table  lista de { name = "mod:item", count = n }
+-- @return boolean, table|string
+--         true + { nombre = cantidad recibida } (+ aviso si no se pudo guardar el set),
+--         o false + error (si ademas falla guardar el set, va anexado al error)
+function M.requestPackage(items)
+    local list, err = normalizeItems(items)
+    if not list then return false, err end
+
+    requireSet()
+
+    local deployed, derr = ensureSet()
+    if not deployed then return false, derr end
+
+    -- Desde aqui el set esta en uso: pase lo que pase se devuelve antes de salir
+    local ctx, cerr = attach()
+    local pok, ok, result
+    if ctx then
+        pok, ok, result = pcall(fulfil, ctx, list, 1)
+    else
+        pok, ok, result = true, false, cerr
+    end
+
+    local released, rerr = deployer.collect()
+    if not pok then error(ok, 0) end -- error inesperado: se relanza con el set ya guardado
+
+    local warning
+    if not released then warning = "no se pudo guardar el set: " .. tostring(rerr) end
+    if not ok then
+        return false, warning and (tostring(result) .. " (ademas: " .. warning .. ")") or result
+    end
+    return true, result, warning
 end
 
 -- ------------------------------------------------------------------ guardar
@@ -469,7 +526,7 @@ end
 -- @return table { deployed, requester, ticker, manager, owner }
 function M.status()
     local types = config.PERIPHERAL_TYPES
-    local manager = findPeripheral(types.manager)
+    local manager = agent.peripherals.discover(types.manager)
     local owner
     if manager then
         local ok, value = pcall(manager.getOwner)
@@ -477,8 +534,8 @@ function M.status()
     end
     return {
         deployed = deployer.status().deployed,
-        requester = findPeripheral(types.requester) ~= nil,
-        ticker = findPeripheral(types.ticker) ~= nil,
+        requester = agent.peripherals.isReachable(types.requester),
+        ticker = agent.peripherals.isReachable(types.ticker),
         manager = manager ~= nil,
         owner = owner,
     }

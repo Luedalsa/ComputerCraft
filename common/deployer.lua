@@ -13,13 +13,17 @@
 --   deploy:  rail -> cart assembler -> minecart contraption; redstone front = false
 --   collect: redstone front = true; pico de diamante a la derecha; dig; wrench + place
 --
--- Solo puede haber UN set desplegado a la vez: se guarda en config.STATE_FILE.
+-- Un set (peripheralset) es un minecart contraption con un label, p. ej.
+-- "miau.peripheralset.stock_requester"; el label es el nombre del item y la clave en
+-- config.SETS. Solo puede haber UN set desplegado a la vez: se guarda en config.STATE_FILE.
+-- El set desplegado se refleja en agent.peripheralSet (el estado se relee en cada operacion).
 --
 -- Uso:
 --   local deployer = require("deployer")
---   local ok, err = deployer.deploy("stock_requester")
+--   local ok, err = deployer.deploy("miau.peripheralset.stock_requester")
 --   local ok, err = deployer.collect()
 --   local info = deployer.status()
+--   local where = deployer.locate("miau.peripheralset.stock_requester") -- "deployed"|"inventory"|nil
 
 local config = require("deployer_config")
 local agent = require("agent")
@@ -46,21 +50,38 @@ end
 
 -- ------------------------------------------------------------------ estado
 
--- { deployed = id|nil, since = ms|nil, pickaxe_equipped = true|nil }
+-- { deployed = label|nil, since = ms|nil, pickaxe_equipped = true|nil }
+-- Cada lectura y cada escritura refresca agent.peripheralSet (el set en uso).
 local function loadState()
-    if not fs.exists(config.STATE_FILE) then return {} end
-    local f = fs.open(config.STATE_FILE, "r")
-    if not f then return {} end
-    local data = textutils.unserialise(f.readAll())
-    f.close()
-    return type(data) == "table" and data or {}
+    local state = {}
+    if fs.exists(config.STATE_FILE) then
+        local f = fs.open(config.STATE_FILE, "r")
+        if f then
+            local data = textutils.unserialise(f.readAll())
+            f.close()
+            if type(data) == "table" then state = data end
+        end
+    end
+
+    -- Estado guardado con el id corto de antes de los labels ("stock_requester")
+    local deployed = state.deployed
+    if deployed and not config.SETS[deployed] and config.SETS[config.LEGACY_LABEL_PREFIX .. deployed] then
+        state.deployed = config.LEGACY_LABEL_PREFIX .. deployed
+    end
+
+    agent.peripheralSet = state.deployed
+    return state
 end
 
 local function saveState(state)
     local f = assert(fs.open(config.STATE_FILE, "w"))
     f.write(textutils.serialise(state))
     f.close()
+    agent.peripheralSet = state.deployed
 end
+
+-- El agente conoce el set en uso desde que se carga este modulo
+loadState()
 
 -- ------------------------------------------------------------------ redstone
 
@@ -110,15 +131,26 @@ end
 
 -- ------------------------------------------------------------------ API
 
+--- Donde esta el set: "deployed" (en uso ahora), "inventory" (en la turtle, listo para
+-- desplegar) o nil (no existe: ni desplegado ni en el inventario).
+-- @param label string  label del peripheralset
+-- @return string|nil
+function M.locate(label)
+    if loadState().deployed == label then return "deployed" end
+    local set = config.SETS[label]
+    if set and agent.inventory.findSlot(set.contraption, label) then return "inventory" end
+    return nil
+end
+
 --- Despliega un set de perifericos.
 -- Si el frente ya tiene el rail (o el rail + el assembler) de un intento anterior
 -- incompleto, continua desde ahi.
--- @param setId string|nil  id de config.SETS (por defecto config.DEFAULT_SET)
+-- @param label string|nil  label del peripheralset (por defecto config.DEFAULT_SET)
 -- @return boolean, string|nil
-function M.deploy(setId)
-    setId = setId or config.DEFAULT_SET
-    local set = config.SETS[setId]
-    if not set then return false, "set desconocido: " .. tostring(setId) end
+function M.deploy(label)
+    label = label or config.DEFAULT_SET
+    local set = config.SETS[label]
+    if not set then return false, "set desconocido: " .. tostring(label) end
 
     -- Un solo set a la vez
     local state = loadState()
@@ -141,8 +173,8 @@ function M.deploy(setId)
     local missing
     if stage < 1 and not inventory.findSlot(config.RAIL) then missing = config.RAIL end
     if stage < 2 and not inventory.findSlot(config.CART_ASSEMBLER) then missing = config.CART_ASSEMBLER end
-    if not inventory.findSlot(set.contraption, set.display_name) then
-        missing = inventory.describe(set.contraption, set.display_name)
+    if not inventory.findSlot(set.contraption, label) then
+        missing = inventory.describe(set.contraption, label)
     end
     if missing then return false, "falta en el inventario: " .. missing end
 
@@ -161,13 +193,13 @@ function M.deploy(setId)
     -- Sin senal: el assembler esta apagado cuando el carro llega a el
     setPower(false)
 
-    log("Colocando minecart contraption (%s)", set.label or setId)
-    local ok, err = agent.actuator.placeFromInventory(set.contraption, set.display_name)
+    log("Colocando minecart contraption (%s)", label)
+    local ok, err = agent.actuator.placeFromInventory(set.contraption, label)
     if not ok then return false, "minecart contraption: " .. err end
 
     sleep(config.SETTLE_DELAY)
 
-    state.deployed = setId
+    state.deployed = label
     state.since = epoch("utc")
     saveState(state)
     return true
@@ -194,7 +226,8 @@ function M.collect()
         return false, "falta en el inventario: " .. config.PICKAXE
     end
 
-    local before = agent.inventory.countOf(set.contraption, set.display_name)
+    local label = state.deployed
+    local before = agent.inventory.countOf(set.contraption, label)
 
     log("Redstone %s = true", SIDE)
     setPower(true)
@@ -213,7 +246,7 @@ function M.collect()
     if not ok then return false, err end
 
     -- El wrench debe haber devuelto el carro: comprueba que llego al inventario
-    if agent.inventory.countOf(set.contraption, set.display_name) <= before then
+    if agent.inventory.countOf(set.contraption, label) <= before then
         return false, "el wrench no devolvio el minecart contraption (el set sigue marcado como desplegado)"
     end
 

@@ -1,36 +1,56 @@
 -- agent.lua
--- Agent: la frontera entre la logica del sistema y el nodo fisico (la turtle).
--- Es el UNICO modulo que toca la API `turtle`; el resto del codigo (deployer, pitp,
--- ...) habla con el agente y nunca con la turtle directamente. Es el patron
--- adapter / anti-corruption layer de un sistema distribuido: si cambia el actuador
--- (otra version de CC:Tweaked, otro tipo de nodo, un mock para pruebas), solo cambia
--- este archivo.
+-- Agent: la frontera entre la logica del sistema y el nodo fisico (turtle, inventory
+-- manager, ...). Es el UNICO modulo que toca las APIs `turtle` y `peripheral`; el resto
+-- del codigo (deployer, pitp, barrel_unloader, stock manager...) habla con el agente y
+-- nunca con el hardware directamente. Es el patron adapter / anti-corruption layer de un
+-- sistema distribuido: si cambia el nodo (otra version de CC:Tweaked, otro tipo de
+-- actuador, un mock para pruebas), solo cambia este archivo.
 --
--- El agente se divide en cuatro responsabilidades:
---   agent.sensor     lecturas sin efectos (observa el entorno)
---   agent.actuator   acciones con efecto en el mundo (place, dig, drop)
---   agent.tool       herramientas equipables (pico, wrench...) por lado
---   agent.inventory  estado local del nodo: consultas, snapshots y cursor
+-- Responsabilidades:
+--   agent.sensor       lecturas sin efectos (observa el entorno)
+--   agent.actuator     acciones con efecto en el mundo (place, dig, drop)
+--   agent.tool         herramientas equipables (pico, wrench...) por lado
+--   agent.inventory    estado local del nodo: consultas, snapshots y cursor
+--   agent.peripherals  service discovery: localiza endpoints (perifericos) por tipo
+--   agent.peripheralSet  label del peripheralset en uso (string) o nil
+--   agent.panic        fallo irrecuperable del nodo (STUB)
 --
--- Cursor: turtle.select es estado mutable compartido (como un registro global), asi
--- que cada accion del agente que lo necesita lo posiciona por si misma (select + accion)
--- en vez de depender de lo que dejo la operacion anterior.
+-- Las partes de turtle (sensor, actuator, tool, inventory) solo funcionan en una turtle;
+-- en otra computadora fallan con un error claro. peripherals y panic sirven en cualquier
+-- computadora, por eso barrel_unloader (inventory manager) tambien usa el agente.
+--
+-- Peripheral API: de `peripheral` solo se usa find(). No se consulta nada por nombre ni
+-- por lado (getNames, getType, wrap, isPresent...): un endpoint se descubre por tipo,
+-- como en service discovery, y su nombre fisico solo se conoce si lo devuelve el hallazgo.
+--
+-- Peripheralset: minecart contraption con un label (su nombre de item), p. ej.
+-- "miau.peripheralset.stock_requester". Solo puede haber UNO en uso a la vez (exclusion
+-- mutua sobre el frente de la turtle). agent.peripheralSet es el label del set en uso,
+-- por ahora un string; lo mantiene deployer.lua, que persiste el estado entre programas.
+--
+-- Cursor: turtle.select es estado mutable compartido (como un registro global), asi que
+-- cada accion del agente que lo necesita lo posiciona por si misma (select + accion) en
+-- vez de depender de lo que dejo la operacion anterior.
 --
 -- Uso:
 --   local agent = require("agent")
 --   local slot = agent.inventory.findSlot("minecraft:rail")
 --   local ok, err = agent.actuator.placeFromInventory("minecraft:rail")
+--   local manager = agent.peripherals.discover("inventory_manager")
 
--- Global de ComputerCraft (se lee con rawget para evitar avisos del analizador)
-local turtleApi = rawget(_G, "turtle")
-assert(turtleApi, "agent.lua debe ejecutarse en una turtle")
+-- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
+local turtleApi = rawget(_G, "turtle") -- nil si esta computadora no es una turtle
+
+-- De peripheral solo se toma find(); el resto de la API nunca se referencia
+local peripheralFind = (rawget(_G, "peripheral") or {}).find
+assert(peripheralFind, "peripheral.find no disponible")
 
 local SLOT_COUNT = 16
 
--- Lado de la herramienta -> funcion que equipa/desequipa ahi
-local EQUIP_BY_SIDE = {
-    left = turtleApi.equipLeft,
-    right = turtleApi.equipRight,
+-- Lado de la herramienta -> funcion de la turtle que equipa/desequipa ahi
+local EQUIP_FUNCTION_BY_SIDE = {
+    left = "equipLeft",
+    right = "equipRight",
 }
 
 local agent = {
@@ -39,16 +59,44 @@ local agent = {
     actuator = {},
     tool = {},
     inventory = {},
+    peripherals = {},
+
+    -- Label del peripheralset en uso (string), o nil si no hay ninguno desplegado.
+    -- Lo escribe deployer.lua al desplegar/recoger; el resto solo lo lee.
+    peripheralSet = nil,
 }
 
-local sensor, actuator, tool, inventory = agent.sensor, agent.actuator, agent.tool, agent.inventory
+local sensor, actuator, tool, inventory, peripherals =
+    agent.sensor, agent.actuator, agent.tool, agent.inventory, agent.peripherals
+
+--- API de la turtle; falla si este computador no es una turtle.
+local function turtleNode()
+    if not turtleApi then
+        error("esta operacion requiere una turtle", 3)
+    end
+    return turtleApi
+end
+
+-- ------------------------------------------------------------------ panic (STUB)
+
+--- Panico del nodo: un contrato esencial no se puede cumplir y seguir seria peor que parar.
+--
+-- STUB: de momento solo detiene la ejecucion (fail-stop) con un error que lleva el motivo.
+-- TODO: contencion real (dejar la turtle en un estado seguro, avisar al operador o al
+-- resto del cluster, registrar el incidente).
+--
+-- @param reason string  codigo corto del motivo, p. ej. "peripheralset.missing"
+-- @param detail string|nil  explicacion para el humano
+function agent.panic(reason, detail)
+    error(("PANIC [%s] %s"):format(tostring(reason), tostring(detail or "")), 0)
+end
 
 -- ------------------------------------------------------------------ sensor
 
 --- Nombre del bloque que hay delante (nil si esta libre).
 -- @return string|nil
 function sensor.frontBlockName()
-    local has, block = turtleApi.inspect()
+    local has, block = turtleNode().inspect()
     return has and block.name or nil
 end
 
@@ -68,8 +116,9 @@ end
 --- Primera ranura con el item (y, si se indica, ese nombre visible).
 -- @return number|nil
 function inventory.findSlot(name, displayName)
+    local t = turtleNode()
     for slot = 1, SLOT_COUNT do
-        if matches(turtleApi.getItemDetail(slot, displayName ~= nil), name, displayName) then
+        if matches(t.getItemDetail(slot, displayName ~= nil), name, displayName) then
             return slot
         end
     end
@@ -79,10 +128,11 @@ end
 --- Cantidad total del item en todas las ranuras.
 -- @return number
 function inventory.countOf(name, displayName)
+    local t = turtleNode()
     local total = 0
     for slot = 1, SLOT_COUNT do
-        if matches(turtleApi.getItemDetail(slot, displayName ~= nil), name, displayName) then
-            total = total + turtleApi.getItemCount(slot)
+        if matches(t.getItemDetail(slot, displayName ~= nil), name, displayName) then
+            total = total + t.getItemCount(slot)
         end
     end
     return total
@@ -91,8 +141,9 @@ end
 --- Primera ranura vacia.
 -- @return number|nil
 function inventory.findEmptySlot()
+    local t = turtleNode()
     for slot = 1, SLOT_COUNT do
-        if turtleApi.getItemCount(slot) == 0 then return slot end
+        if t.getItemCount(slot) == 0 then return slot end
     end
     return nil
 end
@@ -100,9 +151,10 @@ end
 --- Cantidad de ranuras vacias.
 -- @return number
 function inventory.emptySlotCount()
+    local t = turtleNode()
     local n = 0
     for slot = 1, SLOT_COUNT do
-        if turtleApi.getItemCount(slot) == 0 then n = n + 1 end
+        if t.getItemCount(slot) == 0 then n = n + 1 end
     end
     return n
 end
@@ -112,9 +164,10 @@ end
 -- verifica una entrega (el ack lo da el estado observado, no el mensaje enviado).
 -- @return table
 function inventory.snapshot()
+    local t = turtleNode()
     local counts = {}
     for slot = 1, SLOT_COUNT do
-        local detail = turtleApi.getItemDetail(slot)
+        local detail = t.getItemDetail(slot)
         if detail then counts[detail.name] = (counts[detail.name] or 0) + detail.count end
     end
     return counts
@@ -124,11 +177,12 @@ end
 -- El detalle de cada ranura se lee al llegar a ella, asi que refleja los cambios
 -- hechos por el cuerpo del bucle en ranuras anteriores.
 function inventory.occupiedSlots()
+    local t = turtleNode()
     local slot = 0
     return function()
         while slot < SLOT_COUNT do
             slot = slot + 1
-            local detail = turtleApi.getItemDetail(slot)
+            local detail = t.getItemDetail(slot)
             if detail then return slot, detail end
         end
         return nil
@@ -137,7 +191,7 @@ end
 
 --- Deja el cursor en la ranura 1 (posicion de reposo).
 function inventory.resetCursor()
-    turtleApi.select(1)
+    turtleNode().select(1)
 end
 
 -- ------------------------------------------------------------------ tool
@@ -145,17 +199,22 @@ end
 --- Falla si `side` no es un lado valido para equipar ("left" o "right").
 -- @param label string|nil  nombre de la opcion de configuracion, para el mensaje
 function tool.assertValidSide(side, label)
-    if not EQUIP_BY_SIDE[side] then
+    if not EQUIP_FUNCTION_BY_SIDE[side] then
         error(("%s debe ser 'left' o 'right' (recibido: %s)"):format(label or "side", tostring(side)), 2)
     end
+end
+
+local function equip(side, slot)
+    local t = turtleNode()
+    tool.assertValidSide(side, "side")
+    t.select(slot)
+    return t[EQUIP_FUNCTION_BY_SIDE[side]]()
 end
 
 --- Equipa en `side` el item de la ranura `slot`.
 -- @return boolean, string|nil
 function tool.equipFromSlot(side, slot)
-    tool.assertValidSide(side, "side")
-    turtleApi.select(slot)
-    return EQUIP_BY_SIDE[side]()
+    return equip(side, slot)
 end
 
 --- Quita lo equipado en `side` y lo deja en la ranura `slot`, que debe estar vacia
@@ -163,9 +222,7 @@ end
 -- La API no permite consultar que hay equipado, asi que quien llama debe llevar la cuenta.
 -- @return boolean, string|nil
 function tool.unequipIntoSlot(side, slot)
-    tool.assertValidSide(side, "side")
-    turtleApi.select(slot)
-    return EQUIP_BY_SIDE[side]()
+    return equip(side, slot)
 end
 
 -- ------------------------------------------------------------------ actuator
@@ -173,19 +230,21 @@ end
 --- Cava el bloque de delante con la herramienta equipada en `toolSide`.
 -- @return boolean, string|nil
 function actuator.digFront(toolSide)
+    local t = turtleNode()
     tool.assertValidSide(toolSide, "toolSide")
-    return turtleApi.dig(toolSide)
+    return t.dig(toolSide)
 end
 
 --- Selecciona el item y lo coloca / usa delante.
 -- @return boolean, string|nil
 function actuator.placeFromInventory(name, displayName)
+    local t = turtleNode()
     local slot = inventory.findSlot(name, displayName)
     if not slot then
         return false, "no hay " .. inventory.describe(name, displayName) .. " en el inventario"
     end
-    turtleApi.select(slot)
-    local ok, err = turtleApi.place()
+    t.select(slot)
+    local ok, err = t.place()
     if not ok then return false, tostring(err) end
     return true
 end
@@ -193,9 +252,67 @@ end
 --- Suelta hacia abajo el stack entero de la ranura `slot`.
 -- @return number  cantidad que NO cupo y sigue en la ranura (0 = todo entregado)
 function actuator.dropBelow(slot)
-    turtleApi.select(slot)
-    turtleApi.dropDown()
-    return turtleApi.getItemCount(slot)
+    local t = turtleNode()
+    t.select(slot)
+    t.dropDown()
+    return t.getItemCount(slot)
+end
+
+-- ------------------------------------------------------------------ peripherals
+
+--- Normaliza un selector de endpoint. Formas validas:
+--   "inventory_manager"                          un tipo
+--   { "Create_StockTicker", "stock_ticker" }     varios tipos candidatos (se prueban en orden;
+--                                                sirve cuando el tipo varia segun la version)
+--   { types = <tipo|lista>, name = "right" }     ademas, solo el que tenga ese nombre fisico
+--                                                (lado o nombre de red) para desambiguar
+-- @return table, string|nil  lista de tipos y nombre exigido
+local function parseSelector(selector)
+    local types, wantedName
+    if type(selector) == "string" then
+        types = { selector }
+    elseif type(selector) == "table" then
+        local spec = selector.types
+        if spec == nil then spec = selector end
+        types = type(spec) == "string" and { spec } or spec
+        wantedName = selector.name
+    end
+
+    local valid = type(types) == "table" and #types > 0
+    if valid then
+        for _, ptype in ipairs(types) do
+            if type(ptype) ~= "string" or ptype == "" then valid = false end
+        end
+    end
+    if wantedName ~= nil and (type(wantedName) ~= "string" or wantedName == "") then valid = false end
+    if not valid then
+        error("selector de periferico invalido: se esperaba un tipo, una lista de tipos o { types = ..., name = ... }", 3)
+    end
+    return types, wantedName
+end
+
+--- Descubre el primer endpoint que cumple el selector (peripheral.find, por tipo exacto).
+-- Se descubre en cada llamada, asi que tolera desconexiones y reconexiones.
+-- @return table|nil, string|nil, string|nil  endpoint envuelto, nombre fisico y tipo con el que coincidio
+function peripherals.discover(selector)
+    local types, wantedName = parseSelector(selector)
+    for _, ptype in ipairs(types) do
+        local foundName
+        -- find llama al filtro con (nombre, endpoint) por cada periferico de ese tipo
+        local endpoint = peripheralFind(ptype, function(name)
+            if wantedName and name ~= wantedName then return false end
+            foundName = foundName or name
+            return true
+        end)
+        if endpoint then return endpoint, foundName, ptype end
+    end
+    return nil
+end
+
+--- Indica si hay ahora algun endpoint que cumple el selector.
+-- @return boolean
+function peripherals.isReachable(selector)
+    return peripherals.discover(selector) ~= nil
 end
 
 return agent

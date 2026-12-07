@@ -11,8 +11,9 @@
 --   guardar: la turtle suelta los items en el inventario que tiene debajo.
 
 return {
-    -- Set de perifericos (id de deployer_config.SETS) que necesita el protocolo
-    SET_ID = "stock_requester",
+    -- Peripheralset (label, clave de deployer_config.SETS) que necesita el protocolo.
+    -- Es un minecart contraption con ese nombre de item.
+    SET_LABEL = "miau.peripheralset.stock_requester",
 
     -- Slot del inventario del jugador donde se deja el paquete.
     -- Es la numeracion de Advanced Peripherals 0.8 (claves de list() / toSlot / fromSlot),
@@ -39,12 +40,14 @@ return {
     -- Direccion (respecto al inventory manager de la turtle) del hopper al que se pasa el paquete
     HOPPER_DIRECTION = "@back",
 
-    -- Perifericos del set. Se buscan por tipo, sin importar mayusculas ni guiones bajos
-    -- ("Create_RedstoneRequester" y "redstone_requester" coinciden con "redstonerequester").
+    -- Perifericos del set. Se descubren con peripheral.find (tipo EXACTO, via el agente);
+    -- cada entrada es una lista de tipos candidatos que se prueban en orden, porque el nombre
+    -- del tipo cambia segun la version del mod. Si el tuyo no esta, anadelo: `peripherals`
+    -- (programa de CC) muestra el tipo de cada periferico conectado.
     PERIPHERAL_TYPES = {
-        requester = "redstonerequester",
-        ticker = "stockticker",
-        manager = "inventorymanager",
+        requester = { "Create_RedstoneRequester", "redstone_requester" },
+        ticker = { "Create_StockTicker", "stock_ticker" },
+        manager = { "inventory_manager" },
     },
     REQUESTER_CONFIGURATION = "strict", -- como devices.lua del stock manager (nil para no tocarlo)
 

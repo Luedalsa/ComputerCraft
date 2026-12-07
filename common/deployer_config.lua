@@ -25,16 +25,22 @@ return {
     -- Archivo donde se guarda que set esta desplegado (sobrevive a reinicios)
     STATE_FILE = "deployer_state",
 
-    -- Sets de perifericos. Solo se puede tener UNO desplegado a la vez.
-    --   label        = texto para mensajes
-    --   contraption  = item del carro (minecart contraption) que lleva el set
-    --   display_name = (opcional) nombre del item, para distinguir varios sets: todos
-    --                  los minecart contraption comparten id y solo cambia el nombre
-    DEFAULT_SET = "stock_requester",
+    -- Peripheralsets: minecart contraptions con un label. El label ES el nombre del item
+    -- (ponselo con un yunque): todos los minecart contraption comparten id y solo cambia el
+    -- nombre, asi que el label es lo que distingue un set de otro. Solo se puede tener UNO
+    -- desplegado a la vez.
+    --   [label]      = clave de la tabla, p. ej. "miau.peripheralset.stock_requester"
+    --   description = texto para mensajes
+    --   contraption = item del carro (minecart contraption) que lleva el set
+    DEFAULT_SET = "miau.peripheralset.stock_requester",
     SETS = {
-        stock_requester = {
-            label = "stock ticker + redstone requester",
+        ["miau.peripheralset.stock_requester"] = {
+            description = "stock ticker + redstone requester",
             contraption = "create:minecart_contraption",
         },
     },
+
+    -- Los estados guardados antes de los labels usaban el id corto ("stock_requester");
+    -- deployer.lua les antepone este prefijo para reconocerlos al cargar el estado.
+    LEGACY_LABEL_PREFIX = "miau.peripheralset.",
 }
