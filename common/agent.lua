@@ -19,9 +19,10 @@
 -- en otra computadora fallan con un error claro. peripherals y panic sirven en cualquier
 -- computadora, por eso barrel_unloader (inventory manager) tambien usa el agente.
 --
--- Peripheral API: de `peripheral` solo se usa find(). No se consulta nada por nombre ni
--- por lado (getNames, getType, wrap, isPresent...): un endpoint se descubre por tipo,
--- como en service discovery, y su nombre fisico solo se conoce si lo devuelve el hallazgo.
+-- Peripheral API: de `peripheral` se usa find() para descubrir endpoints por tipo (como en
+-- service discovery) y, solo para el listado de diagnostico peripherals.listEndpoints(),
+-- getNames() y getType(). Nunca se usa wrap, isPresent ni getMethods: fuera de find() no se
+-- obtiene ni se consulta un endpoint por nombre o por lado.
 --
 -- Peripheralset: minecart contraption con un label (su nombre de item), p. ej.
 -- "miau.peripheralset.stock_requester". Solo puede haber UNO en uso a la vez (exclusion
@@ -41,8 +42,11 @@
 -- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
 local turtleApi = rawget(_G, "turtle") -- nil si esta computadora no es una turtle
 
--- De peripheral solo se toma find(); el resto de la API nunca se referencia
-local peripheralFind = (rawget(_G, "peripheral") or {}).find
+-- De peripheral solo se toman find() (discovery) y getNames()/getType() (listEndpoints)
+local peripheralApi = rawget(_G, "peripheral") or {}
+local peripheralFind = peripheralApi.find
+local peripheralGetNames = peripheralApi.getNames
+local peripheralGetType = peripheralApi.getType
 assert(peripheralFind, "peripheral.find no disponible")
 
 local SLOT_COUNT = 16
@@ -313,6 +317,24 @@ end
 -- @return boolean
 function peripherals.isReachable(selector)
     return peripherals.discover(selector) ~= nil
+end
+
+--- Lista TODOS los endpoints visibles ahora, sin filtrar por tipo: el volcado completo del
+-- registro de servicios, pensado para diagnostico (que ve realmente esta computadora).
+-- Es una foto del instante: un endpoint que se desconecta entre getNames y getType se omite.
+-- Solo lee nombres y tipos; no envuelve (wrap) ningun endpoint.
+-- @return table  lista ordenada por nombre de { name = string, types = { string, ... } }
+function peripherals.listEndpoints()
+    assert(peripheralGetNames and peripheralGetType, "peripheral.getNames/getType no disponible")
+    local endpoints = {}
+    for _, name in ipairs(peripheralGetNames()) do
+        local types = { peripheralGetType(name) }
+        if #types > 0 then
+            endpoints[#endpoints + 1] = { name = name, types = types }
+        end
+    end
+    table.sort(endpoints, function(a, b) return a.name < b.name end)
+    return endpoints
 end
 
 return agent
