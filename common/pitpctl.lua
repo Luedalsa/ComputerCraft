@@ -124,6 +124,7 @@ elseif cmd == "status" then
         print("Dueno de la memory card: " .. (s.owner and tostring(s.owner) or "(sin memory card o desconectado)"))
     end
     print(("Slot del jugador: %d   Contenedor: %s"):format(s.packet_slot, s.hopper))
+    print("Periferico hopper: " .. (s.hopper_side and tostring(s.hopper_side) or "(no encontrado)"))
     print("Storage en rednet: " .. tostring(s.storage_hostname or "(difusion)"))
 
 else

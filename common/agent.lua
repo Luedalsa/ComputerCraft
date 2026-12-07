@@ -386,6 +386,54 @@ function actuator.dropFromSlot(slot, side)
     return false, "lado invalido: " .. tostring(side)
 end
 
+-- Lado (nombre de periferico de CC:T) -> funcion de la turtle que succiona de ese lado
+local SUCK_FUNCTION_BY_SIDE = {
+    front = "suck",
+    top = "suckUp",
+    bottom = "suckDown",
+}
+
+--- Succiona hasta `count` items del contenedor que hay en `side`.
+-- Acepta los nombres de lado de CC:T ("front", "top", "bottom") y los de la API de la
+-- turtle ("up", "down"). Para back/left/right gira, succiona y vuelve a la orientacion
+-- original, igual que dropFromSlot.
+-- @param side string  lado del contenedor
+-- @param count number|nil  maximo de items a mover (por defecto 1)
+-- @return boolean, string|nil
+function actuator.suckFrom(side, count)
+    local t = turtleNode()
+    local limit = count or 1
+
+    local fn
+    if side == "up" then
+        fn = SUCK_FUNCTION_BY_SIDE.top
+    elseif side == "down" then
+        fn = SUCK_FUNCTION_BY_SIDE.bottom
+    else
+        fn = SUCK_FUNCTION_BY_SIDE[side]
+    end
+    if fn then return t[fn](limit) end
+
+    if side == "back" then
+        t.turnRight(); t.turnRight()
+        local ok, err = t.suck(limit)
+        t.turnRight(); t.turnRight()
+        return ok, err
+    elseif side == "left" then
+        t.turnLeft()
+        local ok, err = t.suck(limit)
+        t.turnRight()
+        return ok, err
+    elseif side == "right" then
+        t.turnRight()
+        local ok, err = t.suck(limit)
+        t.turnLeft()
+        return ok, err
+    end
+
+    return false, "lado invalido: " .. tostring(side)
+end
+
 -- ------------------------------------------------------------------ peripherals
 
 --- Normaliza un selector de endpoint. Formas validas:
