@@ -371,7 +371,6 @@ function M.status()
         local ok, value = pcall(manager.getOwner)
         owner = ok and value or nil
     end
-    local _, hopperSide = discoverHopper()
     return {
         modem = agent.peripherals.isReachable(config.PERIPHERAL_TYPES.modem),
         manager = manager ~= nil,
