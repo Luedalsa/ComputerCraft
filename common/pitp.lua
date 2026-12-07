@@ -6,8 +6,8 @@
 -- El transporte ya no son paquetes de Create ni un redstone requester: la turtle envia
 -- una solicitud por rednet, el storage cluster contesta con el hash NBT del minecart
 -- packet que contiene el pedido y el inventory manager lo deja en el slot del jugador.
--- Esta turtle comprueba el hash, exporta el minecart al hopper, lo succiona a su
--- inventario y lo coloca con la rutina de pitp_cart.lua.
+-- Esta turtle comprueba el hash, exporta el minecart a su contenedor de salida y espera
+-- a que llegue a su inventario para colocarlo con la rutina de pitp_cart.lua.
 --
 -- Uso:
 --   local pitp = require("pitp")
@@ -109,11 +109,11 @@ local function movedCount(result)
     return tonumber(result) or 0
 end
 
---- Pasa UN minecart del slot PITP al contenedor de HOPPER_DIRECTION. Reintenta mientras
+--- Pasa UN minecart del slot PITP al contenedor de CART_DIRECTION. Reintenta mientras
 -- el contenedor este ocupado. El filtro incluye el hash NBT para no exportar por error
 -- otro item que haya podido ocupar el slot entre la comprobacion y la exportacion.
 -- @return boolean, string|nil
-local function exportCartToHopper(manager, hash)
+local function exportCart(manager, hash)
     -- Segun la version del mod, la funcion se llama exportItem (0.8) o removeItemFromPlayer (0.7)
     local export = manager.exportItem or manager.removeItemFromPlayer
     if not export then
@@ -125,93 +125,36 @@ local function exportCartToHopper(manager, hash)
 
     local deadline = now() + config.CART_TRANSFER_TIMEOUT
     repeat
-        local ok, result = pcall(export, config.HOPPER_DIRECTION, filter)
+        local ok, result = pcall(export, config.CART_DIRECTION, filter)
         if not ok then return false, "no se pudo sacar el minecart del slot del jugador: " .. tostring(result) end
         if movedCount(result) > 0 then return true end
         sleep(config.POLL_INTERVAL)
     until now() >= deadline
-    return false, "el contenedor de " .. config.HOPPER_DIRECTION .. " no acepto el minecart (lleno o ausente)"
+    return false, "el contenedor de " .. config.CART_DIRECTION .. " no acepto el minecart (lleno o ausente)"
 end
 
---- Lados de la turtle desde los que se puede succionar (nombres de CC:T y de la API).
-local SUCK_SIDES = {
-    front = true, back = true, left = true, right = true,
-    top = true, bottom = true, up = true, down = true,
-}
-
---- Hopper periferico donde el inventory manager deja el minecart. Si el bloque tambien
--- esta en una red de cable, peripheral.find lo ve por su nombre de red ademas del lado;
--- se prefiere el endpoint con nombre de lado, que es el unico del que se puede succionar.
--- @return table|nil, string|nil, string|nil  periferico, su nombre fisico (= lado de la turtle) y error
-local function discoverHopper()
-    local found = agent.peripherals.discoverAll(config.PERIPHERAL_TYPES.hopper)
-    if #found == 0 then
-        return nil, nil, "no se encontro el periferico hopper (minecraft:hopper) en la turtle"
-    end
-    for _, entry in ipairs(found) do
-        if SUCK_SIDES[entry.name] then return entry.endpoint, entry.name end
-    end
-    return found[1].endpoint, found[1].name
-end
-
---- Indica si el hopper tiene un minecart packet (con ese hash, si se indica).
--- @return boolean|nil, string|nil
-local function hopperHasCart(hopper, hash)
-    local ok, items = pcall(hopper.list)
-    if not ok then return nil, "hopper: " .. tostring(items) end
-    for _, item in pairs(items) do
-        if protocol.isPacket(item)
-            and (hash == nil or (item.nbt and protocol.sameHash(item.nbt, hash))) then
-            return true
-        end
-    end
-    return false
-end
-
---- Succiona del hopper el minecart packet y lo deja en el inventario de la turtle.
--- Un hopper no puede insertar items en una turtle: el unico camino es turtle.suck* desde
--- el lado donde esta el hopper. El periferico hopper se usa para saber en que lado esta y
--- para no succionar hasta que el cart haya llegado al contenedor.
--- @param hash string|nil  hash NBT del cart (nil: cualquiera)
+--- Espera a que el minecart aparezca en el inventario de la turtle. La turtle no succiona:
+-- el contenedor de CART_DIRECTION es quien se lo entrega.
 -- @return boolean, string|nil
-local function takeCartFromHopper(hash)
-    local hopper, side, perr = discoverHopper()
-    if not hopper then return false, perr end
-    if not SUCK_SIDES[side] then
-        return false, ("el periferico hopper esta en %s, que no es un lado adyacente de la turtle")
-            :format(tostring(side))
-    end
-
+local function waitForTurtleCart(hash)
     local deadline = now() + config.CART_TRANSFER_TIMEOUT
-    local lastErr
     repeat
-        local present, lerr = hopperHasCart(hopper, hash)
-        if lerr then return false, lerr end
-
-        if present then
-            -- Si falla (p. ej. "No items to take") se reintenta en el siguiente ciclo.
-            local ok, serr = agent.actuator.suckFrom(side, 1)
-            if not ok then lastErr = serr end
-        elseif cart.findSlot(hash) then
-            return true
-        end
+        if cart.findSlot(hash) then return true end
         sleep(config.POLL_INTERVAL)
     until now() >= deadline
-
-    return false, ("el minecart packet no llego del hopper al inventario de la turtle " ..
-        "(lado %s: %s)"):format(tostring(side), tostring(lastErr or "sin respuesta"))
+    return false, "el minecart packet no llego al inventario de la turtle desde " .. config.CART_DIRECTION
 end
 
---- Saca el minecart del slot del jugador y lo pasa del hopper al inventario de la turtle.
+--- Saca el minecart del slot del jugador y espera a que llegue al inventario de la turtle.
 -- @return boolean, string|nil
 local function pullCartToTurtle(manager, hash)
     -- Si ya esta en la turtle (p. ej. de un intento anterior), no hay nada que mover.
     if cart.findSlot(hash) then return true end
 
-    local exported, err = exportCartToHopper(manager, hash)
+    local exported, err = exportCart(manager, hash)
     if not exported then return false, err end
 
-    return takeCartFromHopper(hash)
+    return waitForTurtleCart(hash)
 end
 
 -- ------------------------------------------------------------------ pedido
@@ -329,8 +272,8 @@ end
 -- ------------------------------------------------------------------ utilidades
 
 --- Saca el minecart que haya en el slot PITP (sea de quien sea) y lo trae al inventario
---- de la turtle pasando por el hopper. Sirve para liberar el slot cuando un pedido se
---- agoto y el minecart llego tarde.
+--- de la turtle a traves de su contenedor de salida. Sirve para liberar el slot cuando un
+--- pedido se agoto y el minecart llego tarde.
 -- @return boolean, string
 function M.flush()
     local manager, err = discoverManager()
@@ -346,11 +289,11 @@ function M.flush()
             :format(config.PACKET_SLOT, tostring(item.displayName or item.name))
     end
 
-    local exported, perr = exportCartToHopper(manager, item.nbt)
+    local exported, perr = exportCart(manager, item.nbt)
     if not exported then return false, perr end
 
-    local taken, terr = takeCartFromHopper(item.nbt)
-    if not taken then return false, terr end
+    local arrived, aerr = waitForTurtleCart(item.nbt)
+    if not arrived then return false, aerr end
     return true, "minecart packet movido del slot " .. config.PACKET_SLOT .. " al inventario de la turtle"
 end
 
@@ -363,7 +306,7 @@ function M.inspect()
 end
 
 --- Estado de los perifericos/protocolo.
--- @return table { modem, manager, owner, packet_slot, hopper, hopper_side, storage_hostname }
+-- @return table { modem, manager, owner, packet_slot, cart_direction, storage_hostname }
 function M.status()
     local manager = agent.peripherals.discover(config.PERIPHERAL_TYPES.manager)
     local owner
@@ -376,8 +319,7 @@ function M.status()
         manager = manager ~= nil,
         owner = owner,
         packet_slot = config.PACKET_SLOT,
-        hopper = config.HOPPER_DIRECTION,
-        hopper_side = hopperSide,
+        cart_direction = config.CART_DIRECTION,
         storage_hostname = config.STORAGE_HOSTNAME,
     }
 end

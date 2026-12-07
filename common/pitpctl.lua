@@ -7,7 +7,7 @@
 --                          Para fluidos usa fluid:<nombre> y para energia `energy`:
 --                          pitpctl request iron_ingot 64 fluid:minecraft:water 1000 energy 500
 --   pitpctl store [filtro] guarda los items de la turtle (solo los que contengan el filtro)
---   pitpctl flush          manda al contenedor el minecart que haya en el slot del jugador
+--   pitpctl flush          saca el minecart del slot del jugador y espera a que llegue a la turtle
 --   pitpctl inspect        muestra el item del slot del jugador y su hash NBT
 --   pitpctl status         muestra el estado de los perifericos y del protocolo
 --
@@ -123,8 +123,7 @@ elseif cmd == "status" then
     if s.manager then
         print("Dueno de la memory card: " .. (s.owner and tostring(s.owner) or "(sin memory card o desconectado)"))
     end
-    print(("Slot del jugador: %d   Contenedor: %s"):format(s.packet_slot, s.hopper))
-    print("Periferico hopper: " .. (s.hopper_side and tostring(s.hopper_side) or "(no encontrado)"))
+    print(("Slot del jugador: %d   Contenedor: %s"):format(s.packet_slot, s.cart_direction))
     print("Storage en rednet: " .. tostring(s.storage_hostname or "(difusion)"))
 
 else

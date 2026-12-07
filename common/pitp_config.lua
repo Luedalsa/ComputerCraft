@@ -10,8 +10,8 @@
 --            portable storage interface, recoge el minecart y contesta con su hash NBT.
 --            El inventory manager mueve el minecart desde su lado derecho al slot 18
 --            del jugador; la computadora solicitante comprueba el hash NBT, exporta el
---            minecart al hopper, lo succiona a su inventario y lo coloca con la rutina
---            de pitp_cart.lua.
+--            minecart a su contenedor de salida y espera a que llegue a su inventario
+--            para colocarlo con la rutina de pitp_cart.lua.
 --   guardar: la turtle suelta los items en el inventario que tiene debajo.
 
 -- Presupuesto de tiempo de una solicitud (segundos). El solicitante espera la respuesta
@@ -55,11 +55,9 @@ return {
     PICKAXE_SIDE = "right",                   -- "left" | "right"
 
     -- Direccion (respecto al inventory manager) del contenedor al que la turtle
-    -- solicitante saca el minecart del slot del jugador. Debe ser un hopper pegado a la
-    -- turtle: un hopper no puede insertar items en el inventario de una turtle, asi que
-    -- despues de exportarlo la turtle lo succiona del periferico hopper (su lado se
-    -- detecta con el nombre del periferico). Ver PERIPHERAL_TYPES.hopper.
-    HOPPER_DIRECTION = "@back",
+    -- solicitante saca el minecart del slot del jugador. La turtle no usa ningun
+    -- periferico ni succiona: solo espera a que el minecart llegue a su inventario.
+    CART_DIRECTION = "@back",
 
     -- Perifericos. Se descubren con agent.peripherals.discover (peripheral.find por tipo);
     -- cada entrada es una lista de tipos candidatos que se prueban en orden.
@@ -72,9 +70,6 @@ return {
             "create:portable_storage_interface",
             "portable_storage_interface",
         },
-        -- Contenedor donde el inventory manager deja el minecart (HOPPER_DIRECTION).
-        -- CC:T expone los hoppers como periferico "minecraft:hopper".
-        hopper = { "minecraft:hopper" },
     },
 
     -- Tiempos (segundos)

@@ -1,14 +1,14 @@
 {
   "version": 1,
   "files": [
-    {"path":"common/agent.lua","size":19543,"sha":"8c7246c2bf337ee9e4b008b266e237fa982eb732"},
+    {"path":"common/agent.lua","size":18088,"sha":"9472f3b76fa3a6594f5972522de76602700de4b9"},
     {"path":"common/deployer.lua","size":10272,"sha":"bed469b447c2fd62fc3d5946d502a069877ec0e7"},
     {"path":"common/deployer_config.lua","size":2286,"sha":"699a1ecc85e22872ba95232fe97941bb6d7876b7"},
-    {"path":"common/pitp.lua","size":15946,"sha":"62a1f27377b098bef245757c1e20b3346af44587"},
+    {"path":"common/pitp.lua","size":13482,"sha":"42d249e303f503d4ce8214637c45c5f311e40264"},
     {"path":"common/pitp_cart.lua","size":7092,"sha":"b5d21ba8a5cabeace279c0fc2b919c3b2d241503"},
-    {"path":"common/pitp_config.lua","size":5298,"sha":"b80b66870f4f8cbce832c3b24aadef882a9dc7e3"},
+    {"path":"common/pitp_config.lua","size":4955,"sha":"2c2db43d0292837ecd0f7e015bc9b57583f2bdc8"},
     {"path":"common/pitp_protocol.lua","size":7916,"sha":"ef95543f87b4fb372ccfa4b2de7b18ceec45be66"},
-    {"path":"common/pitpctl.lua","size":4600,"sha":"6d87e41dbac9897e4afc565d27ec24bac4c9c774"},
+    {"path":"common/pitpctl.lua","size":4515,"sha":"3a439b9d8dcda184389301a59110a24bc41c67f5"},
     {"path":"common/role.lua","size":1736,"sha":"a8b6621b63779068986f7267cefd039d6d5c7605"},
     {"path":"common/setctl.lua","size":1711,"sha":"bf14ec14f7c8de7669232dd4f0e1c82d7dce41f3"},
     {"path":"common/update.lua","size":7597,"sha":"ec5c7a189ce699c05163effa50d75c9cb5c90db1"},
