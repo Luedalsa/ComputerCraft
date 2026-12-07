@@ -166,13 +166,29 @@ function M.isPacketName(name)
     return false
 end
 
+--- Quita los corchetes que Advanced Peripherals anade al nombre visible de los items con
+-- nombre personalizado. Su list() usa getDisplayName() (toHoverableText en 1.21), que
+-- devuelve "[nombre]", mientras que CC:T (turtle.getItemDetail) devuelve "nombre".
+-- @param name string|nil
+-- @return string|nil
+local function plainDisplayName(name)
+    if type(name) ~= "string" then return name end
+    local inner = name:match("^%[(.*)%]$")
+    return inner or name
+end
+
 --- Indica si el item es un minecart packet. La identidad principal es el display name;
 -- el nombre de registro solo se usa como respaldo cuando el detalle no trae displayName.
 -- @param item table|nil
 -- @return boolean
 function M.isPacket(item)
     if type(item) ~= "table" then return false end
-    if item.displayName ~= nil then return item.displayName == config.CART_DISPLAY_NAME end
+    if item.displayName ~= nil then
+        -- Se normalizan los dos lados para que config.CART_DISPLAY_NAME funcione igual
+        -- escrito con o sin corchetes.
+        return plainDisplayName(item.displayName)
+            == plainDisplayName(config.CART_DISPLAY_NAME)
+    end
     return M.isPacketName(item.name)
 end
 

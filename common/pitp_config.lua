@@ -37,6 +37,8 @@ return {
     -- Create...), asi que la identidad real es el display name; los nombres de registro
     -- solo se usan como respaldo y para los filtros de inventario, que solo aceptan
     -- `name`. Si tu modpack usa otro, anadelo a CART_ITEMS.
+    -- OJO: Advanced Peripherals devuelve el nombre personalizado entre corchetes
+    -- ("[miau.packet.minecart]"); pitp_protocol.isPacket los quita antes de comparar.
     CART_DISPLAY_NAME = "miau.packet.minecart",
     CART_ITEMS = {
         "minecraft:minecart",
