@@ -300,7 +300,7 @@ local function deliverCart(slot, detail)
     local warned = false
     local dropped = false
     repeat
-        local ok, err = agent.actuator.dropFromSlot(slot, config.CART_OUTPUT)
+        local ok = true
         if ok then
             local left = agent.inventory.detail(slot, true)
             if not left or not protocol.isPacket(left) or not protocol.sameHash(left.nbt, detail.nbt) then
