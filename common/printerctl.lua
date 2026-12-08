@@ -64,8 +64,8 @@ elseif (cmd == "plan" or cmd == "build") and name then
         local plan, err = printer.plan(bp)
         if not plan then printError(err) return end
         print(("%s: %dx%dx%d, %d deployers"):format(bp.name, bp.size.x, bp.size.y, bp.size.z, #plan.steps))
-        print(("Colocacion desde %s, ~%d movimientos, combustible >= %d")
-            :format(config.PLACE_FROM, plan.moves, plan.moves + config.FUEL_MARGIN))
+        print(("Deployers con facing=%s via placeBlock, ~%d movimientos, combustible >= %d")
+            :format(config.DEPLOYER_FACING, plan.moves, plan.moves + config.FUEL_MARGIN))
         printLayers(bp)
     else
         local ok, result = printer.build(name)

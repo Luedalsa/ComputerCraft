@@ -1,11 +1,15 @@
 -- printer.lua
 -- Construye una impresora de perifericos a partir de un blueprint (.nbt de estructura):
--- recorre la estructura y coloca un deployer por cada celda no aire. No le importa que
--- bloque es cada celda, solo si esta ocupada o no.
+-- recorre la estructura y coloca un deployer mirando hacia abajo por cada celda no aire.
+-- No le importa que bloque es cada celda, solo si esta ocupada o no.
+--
+-- Colocacion: con placeBlock() del weak automata core (via agent.actuator), que fija la
+-- orientacion del bloque de forma explicita (config.PLACEMENT) en lugar de deducirla de
+-- hacia donde mira la turtle. Asi todos los deployers quedan con el mismo `facing`.
 --
 -- Es un bucle de reconciliacion (como un controlador de Kubernetes): el blueprint es el
--- estado deseado, lo que la turtle observa con el sensor es el estado real, y en cada
--- celda solo actua si difieren.
+-- estado deseado, lo que la turtle observa con el sensor (bloque y su `facing`) es el
+-- estado real, y en cada celda solo actua si difieren.
 --
 -- Recuperacion: tras cada celda se guarda un checkpoint durable (config.STATE_FILE) con
 -- los pasos completados. Si la construccion se interrumpe, se lleva la turtle a START y
@@ -15,10 +19,9 @@
 -- idempotente = efecto exactly-once). Retomar desde START es seguro porque la ruta hasta
 -- el siguiente paso solo pasa por capas que aun no se han construido.
 --
--- Orden de construccion (ver printer_config.PLACE_FROM): la turtle trabaja desde el lado
--- donde todavia no hay nada construido, capa por capa, alejandose de lo ya colocado, asi
--- nunca tiene que atravesar un deployer. Dentro de cada capa sigue un recorrido en
--- serpentina (boustrophedon) para no ir y volver en vacio.
+-- Orden de construccion: la turtle trabaja un bloque por encima de cada celda, capa por
+-- capa de abajo hacia arriba, asi nunca tiene que atravesar un deployer ya colocado.
+-- Dentro de cada capa sigue un recorrido en serpentina (boustrophedon).
 --
 -- Uso:
 --   local printer = require("printer")
@@ -30,25 +33,19 @@ local agent = require("agent")
 local blueprint = require("blueprint")
 local odometry = require("odometry")
 
+-- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
+local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")
+
 local M = {}
 
--- Modo de colocacion -> desplazamiento vertical de la turtle respecto a la celda, orden de
--- las capas y lado por el que actua
-local PLACE_MODES = {
-    below = { dy = -1, ascending = false, side = "up" },
-    above = { dy = 1, ascending = true, side = "down" },
-}
+-- La turtle se coloca encima de la celda: el desplazamiento de placeBlock debe apuntar a
+-- la celda de debajo (ver config.PLACEMENT)
+local STAND_DY = -config.PLACEMENT.y
+assert(STAND_DY >= 1 and config.PLACEMENT.x == 0 and config.PLACEMENT.z == 0,
+    "printer_config.PLACEMENT debe apuntar a una celda debajo de la turtle (x = 0, z = 0, y < 0)")
 
 local function log(fmt, ...)
     print(fmt:format(...))
-end
-
-local function placeMode()
-    local mode = PLACE_MODES[config.PLACE_FROM]
-    if not mode then
-        error("PLACE_FROM debe ser 'below' o 'above' (recibido: " .. tostring(config.PLACE_FROM) .. ")", 0)
-    end
-    return mode
 end
 
 --- Cede el turno al scheduler de CC (evita "Too long without yielding" en archivos grandes).
@@ -99,7 +96,6 @@ end
 --- Ordena las celdas en el recorrido de construccion y estima los movimientos.
 -- @return table|nil, string|nil  { steps = { { cell, stand } }, moves = n }
 function M.plan(bp)
-    local mode = placeMode()
     local start = config.START
 
     -- START debe estar fuera de la huella: es la columna por la que la turtle sube/baja
@@ -108,7 +104,7 @@ function M.plan(bp)
             :format(odometry.format(start), bp.size.x, bp.size.z)
     end
 
-    -- Agrupa las celdas por capa
+    -- Agrupa las celdas por capa, de abajo hacia arriba
     local layers, ys = {}, {}
     for _, cell in ipairs(bp.cells) do
         if not layers[cell.y] then
@@ -117,10 +113,7 @@ function M.plan(bp)
         end
         table.insert(layers[cell.y], cell)
     end
-    table.sort(ys, function(a, b)
-        if mode.ascending then return a < b end
-        return a > b
-    end)
+    table.sort(ys)
 
     local steps = {}
     for layerIndex, y in ipairs(ys) do
@@ -148,7 +141,7 @@ function M.plan(bp)
             for _, cell in ipairs(row) do
                 steps[#steps + 1] = {
                     cell = cell,
-                    stand = { x = cell.x, y = cell.y + mode.dy, z = cell.z },
+                    stand = { x = cell.x, y = cell.y + STAND_DY, z = cell.z },
                 }
             end
         end
@@ -191,30 +184,48 @@ end
 
 -- ------------------------------------------------------------------ reconciliacion
 
-local function observeCell(mode)
-    if mode.side == "up" then return agent.sensor.upBlockName() end
-    return agent.sensor.downBlockName()
+--- Estado observado de la celda de debajo: "empty", "ok" (deployer con el facing
+-- correcto) o "wrong" con una descripcion de lo que hay.
+local function observeCell()
+    local block = agent.sensor.downBlock()
+    if not block then return "empty" end
+    if block.name == config.DEPLOYER and block.state.facing == config.DEPLOYER_FACING then
+        return "ok"
+    end
+    local facing = block.state.facing
+    return "wrong", facing and ("%s (facing=%s)"):format(block.name, tostring(facing)) or block.name
 end
 
-local function placeDeployer(mode)
-    if mode.side == "up" then return agent.actuator.placeUpFromInventory(config.DEPLOYER) end
-    return agent.actuator.placeDownFromInventory(config.DEPLOYER)
+--- placeBlock con reintentos para fallos transitorios (cooldown del automata).
+local function placeDeployer()
+    local lastErr
+    for attempt = 1, config.PLACE_RETRIES do
+        local ok, err = agent.actuator.placeBlockFromInventory(config.AUTOMATA, config.DEPLOYER, config.PLACEMENT)
+        if ok then return true end
+        lastErr = err
+        if config.FATAL_PLACE_ERRORS[err] then break end
+        -- Puede haberse colocado aunque la llamada informe error: el sensor decide
+        if observeCell() ~= "empty" then return true end
+        if attempt < config.PLACE_RETRIES then sleep(config.PLACE_RETRY_DELAY) end
+    end
+    return false, lastErr
 end
 
---- Lleva una celda al estado deseado (un deployer).
+--- Lleva una celda al estado deseado (un deployer mirando hacia DEPLOYER_FACING).
 -- @return string|nil, string|nil  "placed" | "skipped", o nil y el error
-local function reconcileCell(mode)
-    local observed = observeCell(mode)
-    if observed == config.DEPLOYER then return "skipped" end
-    if observed ~= nil then return nil, "la celda esta ocupada por " .. observed end
+local function reconcileCell()
+    local observed, what = observeCell()
+    if observed == "ok" then return "skipped" end
+    if observed == "wrong" then return nil, "la celda esta ocupada por " .. what end
 
-    local ok, err = placeDeployer(mode)
-    if not ok then return nil, "no se pudo colocar el deployer: " .. tostring(err) end
+    local ok, err = placeDeployer()
+    if not ok then return nil, "placeBlock: " .. tostring(err) end
 
     -- El ack lo da el estado observado, no el resultado de la llamada
-    observed = observeCell(mode)
-    if observed ~= config.DEPLOYER then
-        return nil, "tras colocar, la celda tiene " .. tostring(observed)
+    observed, what = observeCell()
+    if observed ~= "ok" then
+        return nil, ("tras colocar, la celda tiene %s (se esperaba %s con facing=%s)")
+            :format(tostring(what), config.DEPLOYER, config.DEPLOYER_FACING)
     end
     return "placed"
 end
@@ -225,8 +236,6 @@ end
 -- Si hay un checkpoint del mismo blueprint, retoma desde el primer paso sin confirmar.
 -- @return boolean, table|string  true y { placed, skipped, moves }, o false y el error
 function M.build(name)
-    local mode = placeMode()
-
     local loaded, bp = pcall(M.load, name)
     if not loaded then return false, tostring(bp) end
     if #bp.cells == 0 then return false, "el blueprint no tiene bloques" end
@@ -248,6 +257,12 @@ function M.build(name)
     local remaining = #plan.steps - state.completed
 
     -- Control de admision: se comprueba todo antes de mover nada
+    if not agent.peripherals.isReachable(config.AUTOMATA) then
+        return false, "falta el weak automata core (tipos: " .. table.concat(config.AUTOMATA, ", ") .. ")"
+    end
+    if not agent.peripherals.isReachable(config.COMPASS) then
+        return false, "falta el " .. config.COMPASS .. " equipado (placeBlock lo exige)"
+    end
     local have = agent.inventory.countOf(config.DEPLOYER)
     if have < remaining then
         return false, ("faltan deployers: hay %d, se necesitan %d"):format(have, remaining)
@@ -262,8 +277,8 @@ function M.build(name)
     if first > 1 then
         log("Retomando %s en el paso %d/%d", bp.name, first, #plan.steps)
     end
-    log("Imprimiendo %s: %d deployers, ~%d movimientos (desde %s)",
-        bp.name, remaining, routeMoves, config.PLACE_FROM)
+    log("Imprimiendo %s: %d deployers (facing=%s), ~%d movimientos",
+        bp.name, remaining, config.DEPLOYER_FACING, routeMoves)
     saveCheckpoint(state)
 
     local nav = odometry.new(config.START, {
@@ -283,7 +298,7 @@ function M.build(name)
         local moved, merr = nav:moveTo(s.stand, "yxz")
         if not moved then return abort(merr) end
 
-        local result, rerr = reconcileCell(mode)
+        local result, rerr = reconcileCell()
         if not result then
             return abort(("celda %s: %s"):format(odometry.format(s.cell), rerr))
         end
@@ -294,8 +309,8 @@ function M.build(name)
             result == "placed" and "deployer colocado" or "ya estaba")
     end
 
-    -- Regreso: horizontal a la altura de salida (fuera de lo construido) y luego vertical
-    -- por la columna de START
+    -- Regreso: horizontal a la altura de salida (encima de lo construido) y luego
+    -- vertical por la columna de START
     local back, berr = nav:moveTo(config.START, "xzy")
     if not back then return abort(berr) end
     local turned, terr = nav:turnTo(config.START.heading)

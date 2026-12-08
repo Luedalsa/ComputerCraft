@@ -118,6 +118,14 @@ function sensor.downBlockName()
     return has and block.name or nil
 end
 
+-- Bloque que hay debajo con su estado (propiedades como `facing`), o nil si esta libre.
+-- @return table|nil  { name = string, state = table }
+function sensor.downBlock()
+    local has, block = turtleNode().inspectDown()
+    if not has then return nil end
+    return { name = block.name, state = block.state or {} }
+end
+
 --- Combustible disponible, en movimientos. math.huge si el servidor no exige combustible.
 -- @return number
 function sensor.fuelLevel()
@@ -335,6 +343,20 @@ function actuator.digUp(toolSide)
     return t.digUp(toolSide)
 end
 
+--- Ranura con el item, o nil y el error si no esta en el inventario.
+-- @return number|nil, string|nil
+local function slotOf(name, displayName)
+    local slot = inventory.findSlot(name, displayName)
+    if not slot and displayName ~= nil then
+        -- displayName es opcional: si el detalle no lo informa, basta con el nombre
+        slot = inventory.findSlot(name)
+    end
+    if not slot then
+        return nil, "no hay " .. inventory.describe(name, displayName) .. " en el inventario"
+    end
+    return slot
+end
+
 --- Selecciona el item y lo coloca / usa en `side` (front, up o down).
 -- @return boolean, string|nil
 local function placeFromInventory(side, name, displayName)
@@ -342,14 +364,8 @@ local function placeFromInventory(side, name, displayName)
     local fn = PLACE_FUNCTION_BY_SIDE[side]
     if not fn then return false, "lado invalido: " .. tostring(side) end
 
-    local slot = inventory.findSlot(name, displayName)
-    if not slot and displayName ~= nil then
-        -- displayName es opcional: si el detalle no lo informa, basta con el nombre
-        slot = inventory.findSlot(name)
-    end
-    if not slot then
-        return false, "no hay " .. inventory.describe(name, displayName) .. " en el inventario"
-    end
+    local slot, serr = slotOf(name, displayName)
+    if not slot then return false, serr end
     t.select(slot)
     local ok, err = t[fn]()
     if not ok then return false, tostring(err) end
@@ -384,6 +400,39 @@ end
 -- @return boolean, string|nil
 function actuator.placeDownFromInventory(name, displayName)
     return placeFromInventory("down", name, displayName)
+end
+
+--- Coloca con precision el item `name` con placeBlock() de un automata core de Advanced
+-- Peripherals (weak automata y derivados). A diferencia de place/placeUp/placeDown, la
+-- orientacion del bloque no depende de hacia donde mira la turtle: la fijan las opciones.
+-- Requiere un compass de Advanced Peripherals equipado en el otro lado.
+--
+-- placeBlock usa el item de la ranura seleccionada, por eso esta operacion vive aqui: el
+-- cursor (turtle.select) y la llamada al endpoint tienen que ir juntos.
+--
+-- @param automataSelector  selector del endpoint del automata core (ver discover)
+-- @param name string  item a colocar
+-- @param options table  opciones de placeBlock:
+--   x, y, z   desplazamiento en ejes del MUNDO (no relativos al rumbo), por defecto 0
+--   anchor    direccion en la que "se apoya" el bloque; es la que el BlockPlaceContext
+--             reporta como direccion de la mirada (getNearestLookingDirection)
+--   front     direccion del frente (por defecto = anchor); top (por defecto "up")
+--   Direcciones: absolutas (north, south, east, west, up, down) o relativas a la turtle
+--   (front, back, left, right, top, bottom).
+-- @param displayName string|nil
+-- @return boolean, string|nil  true, o false y el error de placeBlock (p. ej.
+--   COMPASS_NOT_EQUIPPED, OUT_OF_RANGE, CANNOT_PLACE, o un aviso de cooldown)
+function actuator.placeBlockFromInventory(automataSelector, name, options, displayName)
+    local t = turtleNode()
+    local automata = peripherals.discover(automataSelector)
+    if not automata then return false, "no hay automata core equipado" end
+
+    local slot, serr = slotOf(name, displayName)
+    if not slot then return false, serr end
+    t.select(slot)
+    local ok, err = automata.placeBlock(options or {})
+    if not ok then return false, tostring(err) end
+    return true
 end
 
 --- Suelta hacia abajo el stack entero de la ranura `slot`.
