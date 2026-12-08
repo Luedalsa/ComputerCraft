@@ -59,24 +59,17 @@ end
 
 -- ------------------------------------------------------------------ blueprints
 
---- Ruta del .nbt: un nombre suelto se busca en BLUEPRINT_DIR ("x" -> "nbt/x.nbt").
+--- Ruta del .nbt en el repositorio: un nombre suelto se busca en BLUEPRINT_DIR
+-- ("miau_packet_cart" -> "miau/nbt/miau_packet_cart.nbt").
 function M.resolve(name)
     if name:find("/", 1, true) or name:match("%.nbt$") then return name end
     return fs.combine(config.BLUEPRINT_DIR, name .. ".nbt")
 end
 
---- Nombres de los blueprints disponibles localmente.
+--- Nombres de los blueprints disponibles en el repositorio (via GitHub raw).
 -- @return table  lista ordenada
 function M.list()
-    local names = {}
-    if fs.isDir(config.BLUEPRINT_DIR) then
-        for _, file in ipairs(fs.list(config.BLUEPRINT_DIR)) do
-            local base = file:match("^(.*)%.nbt$")
-            if base then names[#names + 1] = base end
-        end
-    end
-    table.sort(names)
-    return names
+    return blueprint.list(config.BLUEPRINT_DIR)
 end
 
 --- Carga un blueprint por nombre o ruta.

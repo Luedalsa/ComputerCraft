@@ -3,6 +3,9 @@
 -- unico que necesita la impresora: el conjunto de celdas ocupadas (no aire). Es el
 -- "estado deseado" (desired state) que la turtle reconcilia contra el mundo.
 --
+-- El .nbt se pide al repositorio en GitHub (raw.githubusercontent.com) en cada carga y se
+-- descompone en memoria: los blueprints nunca se guardan en la turtle.
+--
 -- Formato de entrada (structure block / Create schematic): raiz con
 --   size     = { sx, sy, sz }
 --   blocks   = { { pos = { x, y, z }, state = indice en la paleta }, ... }
@@ -11,7 +14,7 @@
 --
 -- Uso:
 --   local blueprint = require("blueprint")
---   local bp = blueprint.load("nbt/miau_packet_cart.nbt")
+--   local bp = blueprint.load("miau/nbt/miau_packet_cart.nbt")
 --   print(bp.size.x, bp.size.y, bp.size.z, #bp.cells)
 --   if blueprint.isOccupied(bp, 0, 1, 0) then ... end
 
@@ -89,18 +92,51 @@ function blueprint.fromStructure(root, name)
     return bp
 end
 
---- Lee, descomprime y decodifica un .nbt de estructura.
--- @param path string
+local REPO = "Luedalsa/ComputerCraft"
+local BRANCH = "master"
+
+-- URL del blob en GitHub: raw (sin gastar el limite de la API REST).
+function blueprint.rawUrl(path)
+    return "https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH .. "/" .. path
+end
+
+local function get(url)
+    local r, e = http.get(url, nil, true)
+    if not r then error(url .. " -> " .. tostring(e), 0) end
+    local ok, body = pcall(r.readAll)
+    r.close()
+    if not ok then error(url .. " -> " .. tostring(body), 0) end
+    return body or ""
+end
+
+--- Lista los blueprints (.nbt de estructura) disponibles en el repositorio, leyendo el
+-- manifest.json desde raw. Los nombres no incluyen la extension.
+-- @param folder string  carpeta del repo con los .nbt (p. ej. "miau/nbt")
+-- @return table  lista ordenada de nombres
+function blueprint.list(folder)
+    local manifest = textutils.unserialiseJSON(get(blueprint.rawUrl("manifest.json")))
+    if type(manifest) ~= "table" or type(manifest.files) ~= "table" then error("manifest.json invalido", 0) end
+    local prefix = folder .. "/"
+    local names = {}
+    for _, f in ipairs(manifest.files) do
+        local path = f.path or ""
+        if path:sub(1, #prefix) == prefix and path:sub(-4) == ".nbt" then
+            names[#names + 1] = path:sub(#prefix + 1, -5)
+        end
+    end
+    table.sort(names)
+    return names
+end
+
+--- Lee, descomprime y decodifica un .nbt de estructura descargado desde GitHub raw.
+-- El contenido se baja en memoria (http.get + readAll): los .nbt no se guardan en ninguna
+-- parte de la turtle.
+-- @param path string  ruta del .nbt en el repositorio (p. ej. "miau/nbt/miau_packet_cart.nbt")
 -- @param opts table|nil  se pasa a inflate (p. ej. { onProgress = fn })
 -- @return table  blueprint (ver fromStructure)
 function blueprint.load(path, opts)
-    if not fs.exists(path) or fs.isDir(path) then fail(path, "no existe el archivo") end
-    local f = fs.open(path, "rb")
-    if not f then fail(path, "no se pudo abrir") end
-    local data = f.readAll() or ""
-    f.close()
-
-    local raw = inflate.decompress(data, opts)
+    local body = get(blueprint.rawUrl(path))
+    local raw = inflate.decompress(body, opts)
     local root = nbt.decode(raw)
     return blueprint.fromStructure(root, fs.getName(path))
 end

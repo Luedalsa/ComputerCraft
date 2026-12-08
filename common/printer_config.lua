@@ -7,8 +7,9 @@ return {
     -- Item que se coloca por cada celda no aire del blueprint
     DEPLOYER = "create:deployer",
 
-    -- Carpeta local con los .nbt (update.lua replica ahi miau/nbt/ del repositorio)
-    BLUEPRINT_DIR = "nbt",
+    -- Carpeta de blueprints en el repositorio (miau/nbt/): los .nbt se piden a GitHub en
+    -- raw al imprimir y no se guardan en la turtle (update.lua no los descarga).
+    BLUEPRINT_DIR = "miau/nbt",
 
     -- Desde que lado coloca la turtle cada deployer:
     --   "below": la turtle esta debajo de la celda y usa placeUp. Create orienta los

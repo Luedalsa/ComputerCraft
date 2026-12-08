@@ -2,7 +2,7 @@
 -- CLI de printer.lua: construye impresoras de perifericos desde los blueprints (.nbt).
 --
 -- Uso:
---   printerctl list               blueprints disponibles en config.BLUEPRINT_DIR
+--   printerctl list               blueprints disponibles en el repositorio (via GitHub)
 --   printerctl plan <blueprint>   muestra capas, ruta y material sin mover la turtle
 --   printerctl build <blueprint>  construye (la turtle debe estar en config.START)
 --                                 si hay una construccion interrumpida, la retoma
@@ -41,7 +41,7 @@ end
 if cmd == "list" then
     local names = printer.list()
     if #names == 0 then
-        print("No hay blueprints en " .. config.BLUEPRINT_DIR .. "/ (ejecuta update)")
+        print("No hay blueprints disponibles en " .. config.BLUEPRINT_DIR)
     end
     for _, n in ipairs(names) do print("  " .. n) end
 
