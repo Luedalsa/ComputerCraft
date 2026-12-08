@@ -3,6 +3,8 @@
 --   * el contenido de la carpeta indicada por su label (os.getComputerLabel),
 --     donde los puntos son separadores: "miau.stock_manager" -> miau/stock_manager/
 --   * el contenido de la carpeta common/
+--   * los blueprints de miau/nbt/, que se guardan en nbt/ (replica de solo lectura:
+--     printer.lua los lee para construir impresoras de perifericos)
 -- Si el label no existe, es invalido o no corresponde a ninguna carpeta del
 -- repositorio, solo se descarga common/.
 -- Los archivos se escriben en la raiz de la computadora (o en el directorio
@@ -27,6 +29,8 @@ local dest = ... or ""
 local REPO = "Luedalsa/ComputerCraft"
 local BRANCH = "master"
 local COMMON = "common"
+-- Carpeta de blueprints y prefijo que se quita al escribirla ("miau/nbt/x.nbt" -> "nbt/x.nbt")
+local BLUEPRINTS, BLUEPRINTS_STRIP = "miau/nbt", "miau/"
 
 local function get(url)
     local r, e = http.get(url, nil, true)
@@ -109,8 +113,9 @@ local function fetchAll()
     if #own == 0 and #common == 0 then
         error("No hay nada que descargar", 0)
     end
+    local blueprints = filesIn(BLUEPRINTS)
 
-    -- Plan: common primero y la carpeta del label despues, para que esta gane.
+    -- Plan: common, blueprints y la carpeta del label al final, para que esta gane.
     -- Se indexa por destino, asi un archivo repetido solo se descarga una vez.
     local plan, byTarget = {}, {}
     local function add(items, prefix)
@@ -127,6 +132,7 @@ local function fetchAll()
         end
     end
     add(common, commonPrefix)
+    add(blueprints, BLUEPRINTS_STRIP)
     add(own, ownPrefix)
 
     -- Descarga y verificacion

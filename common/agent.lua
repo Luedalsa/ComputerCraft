@@ -111,6 +111,21 @@ function sensor.upBlockName()
     return has and block.name or nil
 end
 
+--- Nombre del bloque que hay debajo (nil si esta libre).
+-- @return string|nil
+function sensor.downBlockName()
+    local has, block = turtleNode().inspectDown()
+    return has and block.name or nil
+end
+
+--- Combustible disponible, en movimientos. math.huge si el servidor no exige combustible.
+-- @return number
+function sensor.fuelLevel()
+    local level = turtleNode().getFuelLevel()
+    if level == "unlimited" then return math.huge end
+    return level
+end
+
 -- ------------------------------------------------------------------ inventory
 
 --- Texto legible de un item: "nombre" o "nombre (nombre visible)".
@@ -284,6 +299,26 @@ function actuator.turnLeft()
     return turtleNode().turnLeft()
 end
 
+-- Direccion de movimiento -> funcion de la turtle que mueve el nodo un bloque
+local MOVE_FUNCTION_BY_DIRECTION = {
+    forward = "forward",
+    back = "back",
+    up = "up",
+    down = "down",
+}
+
+--- Mueve la turtle un bloque en `direction` (forward, back, up o down). No cava: si el
+-- destino esta ocupado falla y la turtle no se mueve (el que llama decide si reintenta).
+-- Consume 1 de combustible si el servidor lo exige.
+-- @return boolean, string|nil
+function actuator.move(direction)
+    local fn = MOVE_FUNCTION_BY_DIRECTION[direction]
+    if not fn then return false, "direccion invalida: " .. tostring(direction) end
+    local ok, err = turtleNode()[fn]()
+    if not ok then return false, tostring(err) end
+    return true
+end
+
 --- Cava el bloque de delante con la herramienta equipada en `toolSide`.
 -- @return boolean, string|nil
 function actuator.digFront(toolSide)
@@ -343,6 +378,12 @@ end
 -- @return boolean, string|nil
 function actuator.placeUpFromInventory(name, displayName)
     return placeFromInventory("up", name, displayName)
+end
+
+--- Selecciona el item y lo coloca / usa abajo.
+-- @return boolean, string|nil
+function actuator.placeDownFromInventory(name, displayName)
+    return placeFromInventory("down", name, displayName)
 end
 
 --- Suelta hacia abajo el stack entero de la ranura `slot`.
