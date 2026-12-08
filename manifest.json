@@ -14,7 +14,7 @@
     {"path":"common/pitp_protocol.lua","size":7916,"sha":"ef95543f87b4fb372ccfa4b2de7b18ceec45be66"},
     {"path":"common/pitpctl.lua","size":4515,"sha":"3a439b9d8dcda184389301a59110a24bc41c67f5"},
     {"path":"common/printer.lua","size":11723,"sha":"c84e3911a15d8035ce3137625337ed5d346e0d46"},
-    {"path":"common/printer_config.lua","size":1975,"sha":"e284428dd6e2818f4bf7289ceb192123afdd5f70"},
+    {"path":"common/printer_config.lua","size":1975,"sha":"0ef9c21bdaeb5b0e7509734c0d4668a1e0f87b3e"},
     {"path":"common/printerctl.lua","size":2886,"sha":"43ecf54874fed229651baab11a32af226691e8bb"},
     {"path":"common/role.lua","size":1736,"sha":"a8b6621b63779068986f7267cefd039d6d5c7605"},
     {"path":"common/setctl.lua","size":1711,"sha":"bf14ec14f7c8de7669232dd4f0e1c82d7dce41f3"},

@@ -25,7 +25,7 @@ return {
     -- hacia el que mira. Debe estar FUERA de la huella (x, z) de la estructura, porque la
     -- turtle sube y baja por esa columna. Por defecto: un bloque al oeste de la esquina
     -- (0, 0, 0), al nivel de la capa inferior, mirando hacia +x.
-    START = { x = -1, y = 0, z = 0, heading = "+x" },
+    START = { x = -1, y = 0, z = 0, heading = "-z" },
 
     -- Reintentos de cada movimiento bloqueado (p. ej. una entidad que pasa)
     MOVE_RETRIES = 5,
