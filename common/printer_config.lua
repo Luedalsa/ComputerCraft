@@ -19,7 +19,7 @@ return {
     --   "above": la turtle esta encima y usa placeDown (el deployer quedaria mirando hacia
     --            arriba con esa misma regla). Se construye de abajo hacia arriba.
     -- Comprobarlo en el juego con un solo deployer antes de imprimir algo grande.
-    PLACE_FROM = "below",
+    PLACE_FROM = "above",
 
     -- Pose inicial (y final) de la turtle en coordenadas de la estructura: posicion y eje
     -- hacia el que mira. Debe estar FUERA de la huella (x, z) de la estructura, porque la
