@@ -230,41 +230,93 @@ function inventory.occupiedSlots()
     end
 end
 
---- Vacia todo el inventario de la turtle en un periferico de tipo
--- "create:portable_storage_interface". Descubre el periferico y suelta cada ranura
--- ocupada hacia el lado donde esta conectado.
--- @return boolean, string|nil  true si se vacio todo, o false y el motivo
-function inventory.flush()
-    local t = turtleNode()
-    local _, name = peripherals.discover("create:portable_storage_interface")
+-- Selector interno del buffer de almacenamiento portatil (portable storage interface).
+local BUFFER_SELECTOR = "create:portable_storage_interface"
+
+-- Resuelve el lado de la turtle donde esta conectado el buffer.
+-- @return string|nil, string|nil  lado (front/back/left/right/up/down) o nil+error
+local function bufferSide()
+    local _, name = peripherals.discover(BUFFER_SELECTOR)
     if not name then
-        return false, "no se encontro el periferico create:portable_storage_interface"
+        return nil, "no se encontro el periferico " .. BUFFER_SELECTOR
     end
 
-    -- El nombre fisico del periferico indica el lado (front/back/left/right/top/bottom).
-    -- La API de turtle usa up/down en vez de top/bottom.
+    -- El nombre fisico del periferico indica el lado; la API de turtle usa up/down.
     local side = name
     if side == "top" then side = "up" end
     if side == "bottom" then side = "down" end
 
     local validSide = { front = true, back = true, left = true, right = true, up = true, down = true }
     if not validSide[side] then
-        return false, ("el portable storage interface esta en '%s' (no es un lado adyacente de la turtle)"):format(tostring(name))
+        return nil, ("el portable storage interface esta en '%s' (no es un lado adyacente de la turtle)"):format(tostring(name))
+    end
+    return side
+end
+
+--- Mueve el stack de la ranura `slot` de la turtle al buffer (portable storage interface).
+-- @param slot number  ranura de la turtle a vaciar
+-- @return boolean, string|nil  true si se movio todo, o false y el motivo
+function inventory.pushToBuffer(slot)
+    local t = turtleNode()
+    local side, err = bufferSide()
+    if not side then return false, err end
+
+    local ok, derr = actuator.dropFromSlot(slot, side)
+    if not ok then
+        inventory.resetCursor()
+        return false, ("no se pudo soltar la ranura %d: %s"):format(slot, tostring(derr))
+    end
+    if t.getItemCount(slot) > 0 then
+        inventory.resetCursor()
+        return false, ("el portable storage interface no acepto todo (quedan %d en la ranura %d)")
+            :format(t.getItemCount(slot), slot)
+    end
+    return true
+end
+
+--- Saca items del buffer (portable storage interface) al inventario de la turtle.
+-- Succiona un stack desde el buffer hacia la ranura seleccionada actualmente / la primera libre.
+-- @param count number|nil  cantidad maxima a sacar (nil = un stack completo, comportamiento de suck)
+-- @return boolean, string|nil  true si se saco algo, o false y el motivo
+function inventory.pullFromBuffer(count)
+    local t = turtleNode()
+    local side, err = bufferSide()
+    if not side then return false, err end
+
+    local ok, serr
+    if side == "front" then
+        ok, serr = t.suck(count)
+    elseif side == "up" then
+        ok, serr = t.suckUp(count)
+    elseif side == "down" then
+        ok, serr = t.suckDown(count)
+    elseif side == "back" then
+        t.turnRight(); t.turnRight()
+        ok, serr = t.suck(count)
+        t.turnRight(); t.turnRight()
+    elseif side == "left" then
+        t.turnLeft()
+        ok, serr = t.suck(count)
+        t.turnRight()
+    elseif side == "right" then
+        t.turnRight()
+        ok, serr = t.suck(count)
+        t.turnLeft()
+    else
+        return false, "lado invalido: " .. tostring(side)
     end
 
+    if not ok then return false, tostring(serr or "no se pudo sacar items del buffer") end
+    return true
+end
+
+--- Vacia todo el inventario de la turtle en el buffer (portable storage interface).
+-- @return boolean, string|nil  true si se vacio todo, o false y el motivo
+function inventory.flush()
     for slot, _ in inventory.occupiedSlots() do
-        local ok, err = actuator.dropFromSlot(slot, side)
-        if not ok then
-            inventory.resetCursor()
-            return false, ("no se pudo soltar la ranura %d: %s"):format(slot, tostring(err))
-        end
-        if t.getItemCount(slot) > 0 then
-            inventory.resetCursor()
-            return false, ("el portable storage interface no acepto todo (quedan %d en la ranura %d)")
-                :format(t.getItemCount(slot), slot)
-        end
+        local ok, err = inventory.pushToBuffer(slot)
+        if not ok then return false, err end
     end
-
     inventory.resetCursor()
     return true
 end
