@@ -21,15 +21,74 @@
 -- todo en memoria y solo despues se escriben los archivos, de modo que un fallo
 -- de red no deja archivos truncados ni mezcla versiones.
 --
+-- Ramas: -b elige la rama del repositorio. Queda guardada en .update_branch, asi las
+-- siguientes ejecuciones (y role / blueprint) siguen en ella hasta que se pida otra.
+-- Sin nada guardado se usa master. Al terminar se borran los archivos que instalo una
+-- actualizacion anterior y que ya no existen en el estado nuevo (otra rama u otro rol).
+--
 -- Uso:
 --   label set miau.stock_manager
---   update [directorio_destino]
-
-local dest = ... or ""
+--   update [directorio_destino] [-b|--branch rama]
+--   update -b employer      cambia a la rama employer
+--   update                  actualiza la rama actual
+--   update -b master        regresa a master
 
 local REPO = "Luedalsa/ComputerCraft"
-local BRANCH = "master"
+local DEFAULT_BRANCH = "master"
 local COMMON = "common"
+local USAGE = "Uso: update [directorio_destino] [-b|--branch rama]"
+
+local dest, requested
+local args = { ... }
+local i = 1
+while i <= #args do
+    local arg = args[i]
+    if (arg == "-b" or arg == "--branch") and args[i + 1] then
+        requested = args[i + 1]
+        i = i + 2
+    elseif arg:sub(1, 1) ~= "-" and not dest then
+        dest = arg
+        i = i + 1
+    else
+        printError(USAGE)
+        return
+    end
+end
+dest = dest or ""
+
+local function validBranch(name)
+    return name ~= "" and not name:find("[^%w_%.%-/]") and not name:find("%.%.")
+        and name:sub(1, 1) ~= "/" and name:sub(1, 1) ~= "-" and name:sub(-1) ~= "/"
+end
+
+local BRANCH_FILE = fs.combine(dest, ".update_branch")
+
+--- Rama de la ultima actualizacion correcta, o DEFAULT_BRANCH si no hay una valida.
+local function loadBranch()
+    if not fs.exists(BRANCH_FILE) or fs.isDir(BRANCH_FILE) then return DEFAULT_BRANCH end
+    local f = fs.open(BRANCH_FILE, "r")
+    if not f then return DEFAULT_BRANCH end
+    local name = (f.readAll() or ""):match("^%s*(.-)%s*$")
+    f.close()
+    return validBranch(name) and name or DEFAULT_BRANCH
+end
+
+local function saveBranch(name)
+    local f, e = fs.open(BRANCH_FILE, "w")
+    if not f then error(BRANCH_FILE .. " -> " .. tostring(e), 0) end
+    f.write(name)
+    f.close()
+end
+
+if requested and not validBranch(requested) then
+    printError("Rama invalida: " .. requested)
+    return
+end
+
+local current = loadBranch()
+local branch = requested or current
+local BASE_URL = "https://raw.githubusercontent.com/" .. REPO .. "/" .. branch .. "/"
+print("Rama: " .. branch .. (branch ~= current and (" (antes " .. current .. ")") or ""))
 
 local function get(url)
     local r, e = http.get(url, nil, true)
@@ -82,7 +141,7 @@ local function fetchAll()
 
     -- Lista de archivos del repositorio: manifest.json (generado con tools/gen-manifest.mjs).
     -- Se baja de raw.githubusercontent.com, asi no gasta el limite de la API REST (60/h por IP).
-    local manifest = textutils.unserialiseJSON(get("https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH .. "/manifest.json"))
+    local manifest = textutils.unserialiseJSON(get(BASE_URL .. "manifest.json"))
     if type(manifest) ~= "table" or type(manifest.files) ~= "table" then error("manifest.json invalido", 0) end
     local tree = { tree = {} }
     for _, f in ipairs(manifest.files) do
@@ -145,7 +204,7 @@ local function fetchAll()
             files[#files + 1] = { path = path, target = entry.target, sha = sha }
             print("Sin cambios " .. path)
         else
-            local body = get("https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH .. "/" .. path)
+            local body = get(BASE_URL .. path)
             if expected and #body ~= expected then
                 error(path .. " -> descarga incompleta (" .. #body .. " de " .. expected .. " bytes)", 0)
             end
@@ -171,6 +230,20 @@ local function writeAll(files)
     end
 end
 
+--- Garbage collection: borra los archivos que instalo la actualizacion anterior (`previous`,
+-- la cache) y que no forman parte del estado deseado. Nunca toca archivos ajenos a update
+-- ni el propio update.lua.
+local function collectOrphans(previous, files)
+    local desired = { [fs.combine(dest, "update.lua")] = true }
+    for _, file in ipairs(files) do desired[file.target] = true end
+    for target in pairs(previous) do
+        if not desired[target] and fs.exists(target) and not fs.isDir(target) then
+            fs.delete(target)
+            print("Borrado " .. target)
+        end
+    end
+end
+
 local ok, result = pcall(fetchAll)
 if not ok then
     printError("Fallo la descarga: " .. tostring(result))
@@ -178,12 +251,19 @@ if not ok then
     return
 end
 
-local wrote, err = pcall(writeAll, result)
+local wrote, err = pcall(function()
+    writeAll(result)
+    saveBranch(branch)
+end)
 if not wrote then
     printError("Fallo al escribir: " .. tostring(err))
     printError("Actualizacion abortada: no se reinicia (puede haber archivos a medio actualizar).")
     return
 end
+
+-- Se leen los huerfanos de la cache anterior antes de reemplazarla.
+local collected, gcErr = pcall(collectOrphans, loadCache(), result)
+if not collected then printError("Aviso: no se pudieron borrar archivos viejos: " .. tostring(gcErr)) end
 
 -- La cache solo se actualiza tras escribir todo; si falla, no es critico.
 local saved, saveErr = pcall(saveCache, result)

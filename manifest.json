@@ -2,7 +2,7 @@
   "version": 1,
   "files": [
     {"path":"common/agent.lua","size":21905,"sha":"759a5b991f081a8e3388f690db45e4c047f39165"},
-    {"path":"common/blueprint.lua","size":5841,"sha":"b6939084b33ba139d940059486b311cfa12bfa17"},
+    {"path":"common/blueprint.lua","size":6272,"sha":"1f47429712eb270af5f007d85b63a17614378905"},
     {"path":"common/deployer.lua","size":10272,"sha":"bed469b447c2fd62fc3d5946d502a069877ec0e7"},
     {"path":"common/deployer_config.lua","size":2286,"sha":"699a1ecc85e22872ba95232fe97941bb6d7876b7"},
     {"path":"common/inflate.lua","size":11060,"sha":"8e9609a9953771407cf40cfbce654d93afc11afc"},
@@ -18,7 +18,7 @@
     {"path":"common/printerctl.lua","size":2910,"sha":"432715e4fdde6cb60bd6a15ea094dafdb5445a2c"},
     {"path":"common/role.lua","size":1736,"sha":"a8b6621b63779068986f7267cefd039d6d5c7605"},
     {"path":"common/setctl.lua","size":1711,"sha":"bf14ec14f7c8de7669232dd4f0e1c82d7dce41f3"},
-    {"path":"common/update.lua","size":7786,"sha":"02db9181ae8269b11227009e1b47164326f844c0"},
+    {"path":"common/update.lua","size":10737,"sha":"b589793437bf625517bf9bfe4e1c83579323a6ca"},
     {"path":"miau/inventory_manager/cart_unloader.lua","size":4928,"sha":"33a7ab07b634f3d55e074a0b66b7288dc74cb917"},
     {"path":"miau/inventory_manager/config.lua","size":664,"sha":"9fb590580519b95ce426db99f17919c3240b272f"},
     {"path":"miau/inventory_manager/startup.lua","size":385,"sha":"ebaa7ab1b8eab4f33fc3f41e590c5cab0cc97ed2"},

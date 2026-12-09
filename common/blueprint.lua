@@ -93,11 +93,22 @@ function blueprint.fromStructure(root, name)
 end
 
 local REPO = "Luedalsa/ComputerCraft"
-local BRANCH = "master"
+
+-- Rama instalada: la guarda update.lua en .update_branch, junto a este modulo.
+local _, modulePath = ...
+local BRANCH_FILE = fs.combine(fs.getDir(modulePath or ""), ".update_branch")
+
+local function installedBranch()
+    local f = fs.exists(BRANCH_FILE) and fs.open(BRANCH_FILE, "r")
+    if not f then return "master" end
+    local name = (f.readAll() or ""):match("^%s*(.-)%s*$")
+    f.close()
+    return name ~= "" and name or "master"
+end
 
 -- URL del blob en GitHub: raw (sin gastar el limite de la API REST).
 function blueprint.rawUrl(path)
-    return "https://raw.githubusercontent.com/" .. REPO .. "/" .. BRANCH .. "/" .. path
+    return "https://raw.githubusercontent.com/" .. REPO .. "/" .. installedBranch() .. "/" .. path
 end
 
 local function get(url)
