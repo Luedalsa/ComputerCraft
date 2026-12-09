@@ -230,6 +230,45 @@ function inventory.occupiedSlots()
     end
 end
 
+--- Vacia todo el inventario de la turtle en un periferico de tipo
+-- "create:portable_storage_interface". Descubre el periferico y suelta cada ranura
+-- ocupada hacia el lado donde esta conectado.
+-- @return boolean, string|nil  true si se vacio todo, o false y el motivo
+function inventory.flush()
+    local t = turtleNode()
+    local _, name = peripherals.discover("create:portable_storage_interface")
+    if not name then
+        return false, "no se encontro el periferico create:portable_storage_interface"
+    end
+
+    -- El nombre fisico del periferico indica el lado (front/back/left/right/top/bottom).
+    -- La API de turtle usa up/down en vez de top/bottom.
+    local side = name
+    if side == "top" then side = "up" end
+    if side == "bottom" then side = "down" end
+
+    local validSide = { front = true, back = true, left = true, right = true, up = true, down = true }
+    if not validSide[side] then
+        return false, ("el portable storage interface esta en '%s' (no es un lado adyacente de la turtle)"):format(tostring(name))
+    end
+
+    for slot, _ in inventory.occupiedSlots() do
+        local ok, err = actuator.dropFromSlot(slot, side)
+        if not ok then
+            inventory.resetCursor()
+            return false, ("no se pudo soltar la ranura %d: %s"):format(slot, tostring(err))
+        end
+        if t.getItemCount(slot) > 0 then
+            inventory.resetCursor()
+            return false, ("el portable storage interface no acepto todo (quedan %d en la ranura %d)")
+                :format(t.getItemCount(slot), slot)
+        end
+    end
+
+    inventory.resetCursor()
+    return true
+end
+
 --- Deja el cursor en la ranura 1 (posicion de reposo).
 function inventory.resetCursor()
     turtleNode().select(1)
