@@ -6,6 +6,4 @@
 pitp = require("pitp")
 pitp.request({
     { kind = "item", name = "minecraft:iron_ingot", count = 10 },
-    { kind = "fluid", name = "water", count = 1000 },
-    { kind = "energy", count = 5000 }
 })
