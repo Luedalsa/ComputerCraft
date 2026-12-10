@@ -20,7 +20,7 @@
     {"path":"common/startup.lua","size":802,"sha":"009c8e428b57e58b7449a61f8c32b9c4e77df2b8"},
     {"path":"common/update.lua","size":10737,"sha":"b589793437bf625517bf9bfe4e1c83579323a6ca"},
     {"path":"miau/inventory_manager/cart_unloader.lua","size":4928,"sha":"33a7ab07b634f3d55e074a0b66b7288dc74cb917"},
-    {"path":"miau/inventory_manager/config.lua","size":664,"sha":"9fb590580519b95ce426db99f17919c3240b272f"},
+    {"path":"miau/inventory_manager/config.lua","size":663,"sha":"7598aaedcb09cd71013d4f4f30cc5c966dcdba0e"},
     {"path":"miau/inventory_manager/startup.lua","size":385,"sha":"ebaa7ab1b8eab4f33fc3f41e590c5cab0cc97ed2"},
     {"path":"miau/nbt/miau_packet_cart.nbt","size":357,"sha":"415f37b767c8c72882bfd2b6947f089095440fb1"},
     {"path":"miau/producer/job_script.lua","size":8772,"sha":"4b2689dd0a82cb69e55ef4dc3731e5ef88bd3dce"},
@@ -37,8 +37,8 @@
     {"path":"miau/stock_manager_(deprecated)/requester.lua","size":717,"sha":"4931f66e1f24d94ad21a58799856f13542165b28"},
     {"path":"miau/stock_manager_(deprecated)/stacksizes.lua","size":480,"sha":"67cc7990635b2392fcb383c680364dd0ba8111dd"},
     {"path":"miau/stock_manager_(deprecated)/startup.lua","size":1643,"sha":"d157f9ab388e16383e737ac8eec43aa0acde1761"},
-    {"path":"miau/storage_cluster/config.lua","size":1367,"sha":"8d91db44a538ac2bc4152ed4da3e7907dc19ffab"},
-    {"path":"miau/storage_cluster/server.lua","size":19413,"sha":"382132b0fbcc291d8587fc74214cb321b04cf74f"},
+    {"path":"miau/storage_cluster/config.lua","size":1366,"sha":"507ff3a32a1973983b4a36f5eacb28e4c5d3daa0"},
+    {"path":"miau/storage_cluster/server.lua","size":19411,"sha":"e3d30688b30543a40444604cda88bbf11cbbdb40"},
     {"path":"miau/storage_cluster/startup.lua","size":315,"sha":"85ffcd3f6ffa433862dfc01169a6c38fc3df1c4b"}
   ]
 }

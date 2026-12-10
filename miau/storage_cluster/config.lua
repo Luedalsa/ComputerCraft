@@ -7,7 +7,7 @@ return {
     -- Lado del inventory manager del que se importa el minecart al jugador. El cart tiene
     -- que estar en el contenedor de ese lado; el server no lo mueve: solo le pide al
     -- inventory manager que lo importe al slot 18 del inventario del jugador.
-    CART_INPUT = "@right",
+    CART_INPUT = "@back",
 
     -- Nombres fisicos opcionales para desambiguar si hay varios perifericos del mismo
     -- tipo conectados a la turtle (lado o nombre de red). nil = el primero que aparezca.

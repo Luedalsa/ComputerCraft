@@ -5,7 +5,7 @@
 return {
     -- Contenedor del que se importa el minecart packet. Es el lado derecho del inventory
     -- manager: ahi tiene que llegar el cart que suelta el storage cluster.
-    CART_SOURCE = "@right",
+    CART_SOURCE = "@back",
 
     CART_POLL_INTERVAL = 0.25,  -- segundos entre revisiones (el contenedor no emite eventos)
     CHECK_INTERVAL = 10,        -- espera tras un error (ej. periferico desconectado)

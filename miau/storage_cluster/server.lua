@@ -6,7 +6,7 @@
 --   1. coloca el minecart packet (rail + minecart + portable storage interface arriba)
 --   2. mueve lo pedido desde el periferico iron_vault al portable storage interface
 --   3. recoge el minecart packet
---   4. le pide al inventory manager que importe el minecart desde su lado @right al
+--   4. le pide al inventory manager que importe el minecart desde su lado @back al
 --      slot 18 del inventario del jugador
 --
 -- La solicitud/respuesta es una sola: el storage contesta cuando el cart ya esta listo
@@ -284,7 +284,7 @@ end
 
 --- Entrega el minecart recien recogido al jugador.
 -- El inventory manager importa el minecart desde el contenedor de su lado CART_INPUT
--- (@right) directamente al slot PITP del jugador; la turtle no lo mueve por su cuenta.
+-- (@back) directamente al slot PITP del jugador; la turtle no lo mueve por su cuenta.
 -- @param detail table  detalle del cart (name y nbt)
 -- @return boolean, string|nil
 local function deliverCart(detail)
