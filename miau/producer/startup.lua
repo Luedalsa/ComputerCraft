@@ -15,6 +15,7 @@ local ok, err = agent.inventory.flush()
 if not ok then print(err) end
 
 for i = 1, 3 do
+    turtle.select(1)
     turtle.select(agent.inventory.findEmptySlot())
     agent.inventory.pullFromBuffer()
     i = turtle.getItemDetail().name
