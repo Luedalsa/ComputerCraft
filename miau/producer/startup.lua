@@ -13,3 +13,13 @@ pitp.request({
 
 local ok, err = agent.inventory.flush()
 if not ok then print(err) end
+
+turtle.select(1)
+agent.inventory.pullFromBuffer()
+turtle.transferTo(4, 64)
+turtle.select(1)
+agent.inventory.pullFromBuffer()
+turtle.transferTo(8, 64)
+turtle.select(1)
+agent.inventory.pullFromBuffer()
+turtle.transferTo(12, 64)
