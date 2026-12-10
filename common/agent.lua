@@ -341,14 +341,175 @@ function inventory.transfer(fromSlot, toSlot, count)
     return before - t.getItemCount(fromSlot)
 end
 
+-- Memoria del flush: items que la turtle movio al buffer y de los que aun no se ha
+-- recuperado todo, con la ranura de origen para devolverlos a su sitio. Nil si no hay
+-- ningun flush pendiente de deshacer. Se acumula entre flush() consecutivos: unflush()
+-- recupera todo lo movido desde la ultima recuperacion.
+local flushedManifest = nil
+
+--- Indica si el detalle leido del buffer corresponde a la entrada del manifiesto: mismo
+-- item y, si se registraron, mismo nombre visible y mismo hash NBT (los minecart packet
+-- se distinguen por su hash).
+-- @param entry table  entrada de flushedManifest
+-- @param detail table  detalle leido de la turtle
+-- @return boolean
+local function entryMatches(entry, detail)
+    return entry.name == detail.name
+        and (entry.displayName == nil or detail.displayName == nil
+            or entry.displayName == detail.displayName)
+        and (entry.nbt == nil or detail.nbt == nil or entry.nbt == detail.nbt)
+end
+
+--- Entradas del manifiesto a las que aun les falta el item leido.
+-- @param manifest table
+-- @param detail table
+-- @return table  lista (vacia si el item no salio del flush)
+local function pendingEntries(manifest, detail)
+    local entries = {}
+    for _, entry in ipairs(manifest) do
+        if entry.count > 0 and entryMatches(entry, detail) then
+            entries[#entries + 1] = entry
+        end
+    end
+    return entries
+end
+
+--- Devuelve al buffer los items ajenos al flush que unflush() tuvo que apartar.
+-- @param slots table  lista de ranuras ocupadas por esos items
+-- @return boolean, string|nil
+local function returnForeignToBuffer(slots)
+    for _, slot in ipairs(slots) do
+        if inventory.detail(slot) ~= nil then
+            local ok, err = inventory.pushToBuffer(slot)
+            if not ok then return false, err end
+        end
+    end
+    return true
+end
+
 --- Vacia todo el inventario de la turtle en el buffer (portable storage interface).
+-- Recuerda lo movido (item, cantidad y ranura de origen) para que inventory.unflush()
+-- pueda recuperarlo.
 -- @return boolean, string|nil  true si se vacio todo, o false y el motivo
 function inventory.flush()
+    local manifest = flushedManifest or {}
     for slot, _ in inventory.occupiedSlots() do
+        local detail = inventory.detail(slot, true)
         local ok, err = inventory.pushToBuffer(slot)
-        if not ok then return false, err end
+        if not ok then
+            flushedManifest = #manifest > 0 and manifest or nil
+            inventory.resetCursor()
+            return false, err
+        end
+        if detail then
+            manifest[#manifest + 1] = {
+                slot = slot,
+                name = detail.name,
+                displayName = detail.displayName,
+                nbt = detail.nbt,
+                count = detail.count,
+            }
+        end
     end
+    flushedManifest = #manifest > 0 and manifest or nil
     inventory.resetCursor()
+    return true
+end
+
+--- Deshace el flush: recupera del buffer los items que la turtle habia movido alli.
+-- Saca stacks del buffer y los devuelve a su ranura de origen (o a otra libre si esa ya
+-- esta ocupada). Los items que el buffer entrega y no salieron de un flush se apartan y se
+-- devuelven al buffer al final, para no mezclarlos con los recuperados.
+-- Si el buffer no contiene todo lo pendiente, recupera lo que haya y conserva el resto en
+-- memoria para reintentarlo en otra llamada.
+-- @return boolean, string|nil  true si se recupero todo, o false y el motivo
+function inventory.unflush()
+    if not flushedManifest then
+        return false, "no hay ningun flush pendiente de deshacer"
+    end
+
+    local manifest = flushedManifest
+    local pending = 0
+    for _, entry in ipairs(manifest) do pending = pending + entry.count end
+    if pending == 0 then
+        flushedManifest = nil
+        return true
+    end
+
+    local foreign = {} -- ranuras con items ajenos al flush, a devolver al buffer al final
+    local function giveUp(reason)
+        local ok, ferr = returnForeignToBuffer(foreign)
+        if not ok then
+            reason = reason
+                .. (" (ademas, no se pudo devolver al buffer un item ajeno al flush: %s)")
+                    :format(tostring(ferr))
+        end
+        return false, reason
+    end
+
+    -- Ranura donde dejar el proximo stack sacado del buffer. Se evitan las ranuras de
+    -- origen pendientes: si el buffer entrega un item ajeno y lo ocupa, luego no podria
+    -- devolverse a su sitio el item del flush que la necesita.
+    local function stagingSlot()
+        local t = turtleNode()
+        local reserved, fallback = {}, nil
+        for _, entry in ipairs(manifest) do
+            if entry.count > 0 then reserved[entry.slot] = true end
+        end
+        for slot = 1, SLOT_COUNT do
+            if t.getItemCount(slot) == 0 then
+                if not reserved[slot] then return slot end
+                fallback = fallback or slot
+            end
+        end
+        return fallback
+    end
+
+    while pending > 0 do
+        local staging = stagingSlot()
+        if not staging then
+            return giveUp(("no hay ranuras libres para recuperar %d item(s) del buffer"):format(pending))
+        end
+
+        local ok, err = inventory.pullFromBuffer(nil, staging)
+        if not ok then
+            return giveUp(("el buffer no devolvio los %d item(s) que faltan: %s")
+                :format(pending, tostring(err)))
+        end
+        inventory.resetCursor()
+
+        local detail = inventory.detail(staging, true)
+        local entries = detail and pendingEntries(manifest, detail) or nil
+        if not entries or #entries == 0 then
+            -- Item ajeno: se aparta para seguir sacando y se devuelve al buffer al final.
+            foreign[#foreign + 1] = staging
+        else
+            -- El stack sacado puede cubrir varias entradas (el buffer puede haber unido
+            -- stacks del mismo item) e incluso sobrar; se reparte por cantidades.
+            local left = detail.count
+            for _, entry in ipairs(entries) do
+                if left == 0 then break end
+                local recovered = math.min(entry.count, left)
+                entry.count = entry.count - recovered
+                pending = pending - recovered
+                left = left - recovered
+
+                -- Se devuelve a su ranura original si sigue libre; si no, se queda donde cayo.
+                local target = entry.slot
+                if target ~= staging and turtleNode().getItemCount(target) == 0 then
+                    inventory.transfer(staging, target, recovered)
+                end
+            end
+        end
+    end
+
+    flushedManifest = nil
+    local ok, err = returnForeignToBuffer(foreign)
+    inventory.resetCursor()
+    if not ok then
+        return false, ("items recuperados, pero no se pudo devolver al buffer lo que no era del flush: %s")
+            :format(tostring(err))
+    end
     return true
 end
 
