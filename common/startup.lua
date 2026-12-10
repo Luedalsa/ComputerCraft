@@ -18,9 +18,9 @@ if not shell.resolveProgram(JOB) then
 end
 
 if multishell then
-    local tab = multishell.launch({ shell = shell }, JOB, ...)
-    multishell.setTitle(tab, JOB)
-    multishell.setFocus(tab)
+    local workerTab = shell.openTab(JOB, ...)
+    multishell.setTitle(workerTab, JOB)
+    multishell.setFocus(workerTab)
 else
     shell.run(JOB, ...)
 end
