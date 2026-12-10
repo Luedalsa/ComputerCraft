@@ -23,7 +23,7 @@
     {"path":"miau/inventory_manager/config.lua","size":664,"sha":"9fb590580519b95ce426db99f17919c3240b272f"},
     {"path":"miau/inventory_manager/startup.lua","size":385,"sha":"ebaa7ab1b8eab4f33fc3f41e590c5cab0cc97ed2"},
     {"path":"miau/nbt/miau_packet_cart.nbt","size":357,"sha":"415f37b767c8c72882bfd2b6947f089095440fb1"},
-    {"path":"miau/producer/startup.lua","size":1159,"sha":"ab6228871fa29838aa3dd72ba78c9198a44ea306"},
+    {"path":"miau/producer/startup.lua","size":1165,"sha":"394acd022265bd074192cfc871cae0361ba2ca2e"},
     {"path":"miau/stock_manager_(deprecated)/autocrafter.lua","size":3717,"sha":"6b3b9927115534f027be202a9b0f20650a09ba77"},
     {"path":"miau/stock_manager_(deprecated)/config.lua","size":824,"sha":"e7e8c5ca2fa557ce694a3e7c3f8f12e1315a723f"},
     {"path":"miau/stock_manager_(deprecated)/devices.lua","size":433,"sha":"ad3d7a2ad381baaa331ec0e380c5a1667cb2d482"},

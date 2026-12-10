@@ -26,7 +26,7 @@ for i = 1, 3 do
         turtle.transferTo(7, c)
         turtle.transferTo(10, c)
     end
-    if (i == "minecraft:iron") then
+    if (i == "minecraft:iron_ingot") then
         local c = turtle.getItemDetail().count / 4
         turtle.transferTo(1, c)
         turtle.transferTo(3, c)
