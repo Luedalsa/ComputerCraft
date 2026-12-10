@@ -1,9 +1,12 @@
 -- job_script.lua
--- Trabajo del producer: fabrica TARGET con su receta de crafting de recipes.lua.
--- Lo lanza startup.lua (en una pestana de multishell si esta disponible) con los
--- argumentos producer <item> [crafteos] reenviados por la linea de comandos.
+-- Worker del contract net: espera tareas de crafting y las ejecuta.
+-- Lo lanza startup.lua (en una pestana de multishell si esta disponible).
 --
--- Deriva los ingredientes de la receta, los pide por PITP, los coloca en la rejilla
+-- Uso:
+--   job_script                       atiende convocatorias
+--   job_script <item> [crafteos]     fabrica una vez con recipes.lua, sin employer
+--
+-- Por tarea: pide los ingredientes de la receta por PITP, los coloca en la rejilla
 -- 3x3 de la turtle y craftea. Al terminar pasa el resultado al minecart, recoge el
 -- cart y lo devuelve al slot PITP del jugador.
 --
@@ -17,13 +20,13 @@
 local agent = require("agent")
 local pitp = require("pitp")
 local config = require("pitp_config")
-local recipes = require("recipes")
+local contractNet = require("contract_net")
+local protocol = require("pitp_protocol")
 
--- Item a fabricar (debe existir en recipes.crafting) y crafteos por ciclo. Se pueden
--- pasar como argumentos: producer <item> [crafteos]
 local args = { ... }
-local TARGET = args[1] or "minecraft:comparator"
-local CRAFTS = math.max(1, math.floor(tonumber(args[2]) or 1))
+
+-- Tarea en curso; las fija produce()
+local TARGET, CRAFTS
 
 local CRAFTING_TABLE = "minecraft:crafting_table"
 
@@ -151,62 +154,94 @@ end
 
 -- ------------------------------------------------------------------ programa
 
-local recipe = recipes.crafting[TARGET]
-assert(recipe, ("recipes.crafting[%s] no existe"):format(TARGET))
+--- Fabrica `operations` veces la receta. Lanza error si algo falla.
+local function produce(item, recipe, operations)
+    TARGET, CRAFTS = item, operations
+    local grid = gridOf(recipe)
+    local request = requestOf(grid)
+    print(("producer: %s x%d (%d item(s) en la receta)"):format(TARGET, CRAFTS, #request))
 
-local grid = gridOf(recipe)
-local request = requestOf(grid)
-print(("producer: %s x%d (%d item(s) en la receta)"):format(TARGET, CRAFTS, #request))
-
--- La mesa se equipa ANTES de pedir y de vaciar el inventario: asi no ocupa una ranura
--- durante el pedido ni acaba en el buffer. Si ya estaba equipada se deja como estaba.
-local equipped = agent.tool.equipped("right")
-local equippedByUs = false
-if not (equipped and equipped.name == CRAFTING_TABLE) then
-    local tableSlot = agent.inventory.findSlot(CRAFTING_TABLE)
-    if not tableSlot then
-        error("falta " .. CRAFTING_TABLE .. " en el inventario y no esta equipada", 0)
+    -- La mesa se equipa ANTES de pedir y de vaciar el inventario: asi no ocupa una ranura
+    -- durante el pedido ni acaba en el buffer. Si ya estaba equipada se deja como estaba.
+    local equipped = agent.tool.equipped("right")
+    local equippedByUs = false
+    if not (equipped and equipped.name == CRAFTING_TABLE) then
+        local tableSlot = agent.inventory.findSlot(CRAFTING_TABLE)
+        if not tableSlot then
+            error("falta " .. CRAFTING_TABLE .. " en el inventario y no esta equipada", 0)
+        end
+        local eok, eerr = agent.tool.equipFromSlot("right", tableSlot)
+        if not eok then error("no se pudo equipar la mesa de crafteo: " .. tostring(eerr), 0) end
+        equippedByUs = true
     end
-    local eok, eerr = agent.tool.equipFromSlot("right", tableSlot)
-    if not eok then error("no se pudo equipar la mesa de crafteo: " .. tostring(eerr), 0) end
-    equippedByUs = true
-end
 
-local ok, err = pitp.request(request)
-if not ok then
-    error(("no se pudieron pedir los ingredientes de %s: %s"):format(TARGET, tostring(err)), 0)
-end
-
-ok, err = agent.inventory.flush()
-if not ok then error("no se pudo vaciar el inventario en el buffer: " .. tostring(err), 0) end
-
-ok, err = fillGrid(grid)
-if not ok then error(("no se pudo llenar la rejilla de %s: %s"):format(TARGET, tostring(err)), 0) end
-
-ok, err = agent.actuator.craft(CRAFTS, STAGING_SLOT)
-if not ok then error(("no se pudo craftear %s: %s"):format(TARGET, tostring(err)), 0) end
-print(("producer: %s x%d en la ranura %d"):format(TARGET, CRAFTS, STAGING_SLOT))
-
-if equippedByUs then
-    local free = agent.inventory.findEmptySlot()
-    if free then
-        agent.tool.unequipIntoSlot("right", free)
-    else
-        print("producer: inventario lleno, la mesa de crafteo queda equipada")
+    local ok, err = pitp.request(request)
+    if not ok then
+        error(("no se pudieron pedir los ingredientes de %s: %s"):format(TARGET, tostring(err)), 0)
     end
+
+    ok, err = agent.inventory.flush()
+    if not ok then error("no se pudo vaciar el inventario en el buffer: " .. tostring(err), 0) end
+
+    ok, err = fillGrid(grid)
+    if not ok then error(("no se pudo llenar la rejilla de %s: %s"):format(TARGET, tostring(err)), 0) end
+
+    ok, err = agent.actuator.craft(CRAFTS, STAGING_SLOT)
+    if not ok then error(("no se pudo craftear %s: %s"):format(TARGET, tostring(err)), 0) end
+    print(("producer: %s x%d en la ranura %d"):format(TARGET, CRAFTS, STAGING_SLOT))
+
+    if equippedByUs then
+        local free = agent.inventory.findEmptySlot()
+        if free then
+            agent.tool.unequipIntoSlot("right", free)
+        else
+            print("producer: inventario lleno, la mesa de crafteo queda equipada")
+        end
+    end
+
+    -- El resultado del crafteo va al minecart (buffer); despues se recoge el cart y se le
+    -- entrega al jugador en el slot PITP.
+    local pushed, perr = agent.inventory.pushToBuffer(STAGING_SLOT)
+    if not pushed then error(("no se pudo pasar %s al minecart: %s"):format(TARGET, tostring(perr)), 0) end
+
+    agent.inventory.unflush()
+
+    ok, err = agent.actuator.collectMinecartPacket()
+    if not ok then error(("no se pudo recoger el minecart packet: %s"):format(tostring(err)), 0) end
+
+    -- Envia el cart recogido al slot PITP del jugador a traves del inventory manager.
+    ok, err = pitp.returnCart()
+    if not ok then error(("no se pudo devolver el minecart al jugador: %s"):format(tostring(err)), 0) end
+    print(("producer: %s x%d entregado en el slot %d del jugador"):format(TARGET, CRAFTS, config.PACKET_SLOT))
 end
 
--- El resultado del crafteo va al minecart (buffer); despues se recoge el cart y se le
--- entrega al jugador en el slot PITP.
-local pushed, perr = agent.inventory.pushToBuffer(STAGING_SLOT)
-if not pushed then error(("no se pudo pasar %s al minecart: %s"):format(TARGET, tostring(perr)), 0) end
+if args[1] then
+    local recipe = require("recipes").crafting[args[1]]
+    assert(recipe, ("recipes.crafting[%s] no existe"):format(args[1]))
+    produce(args[1], recipe, math.max(1, math.floor(tonumber(args[2]) or 1)))
+    return
+end
 
-agent.inventory.unflush()
+assert(protocol.openModem())
 
-ok, err = agent.actuator.collectMinecartPacket()
-if not ok then error(("no se pudo recoger el minecart packet: %s"):format(tostring(err)), 0) end
+-- Fail-stop: tras un fallo la turtle puede quedar con items o un minecart a medias,
+-- asi que deja de ofertar hasta que se revise y se reinicie.
+local faulted = false
 
--- Envia el cart recogido al slot PITP del jugador a traves del inventory manager.
-ok, err = pitp.returnCart()
-if not ok then error(("no se pudo devolver el minecart al jugador: %s"):format(tostring(err)), 0) end
-print(("producer: %s x%d entregado en el slot %d del jugador"):format(TARGET, CRAFTS, config.PACKET_SLOT))
+print("producer: esperando tareas...")
+contractNet.serve({
+    evaluate = function(task)
+        if faulted or task.kind ~= "crafting" then return nil end
+        -- Mas ranuras libres = menor costo
+        return -agent.inventory.emptySlotCount()
+    end,
+    execute = function(task)
+        local ok, err = pcall(produce, task.item, task.recipe, task.operations)
+        if not ok then
+            faulted = true
+            printError(tostring(err))
+            printError("producer: fuera de servicio; revisa la turtle y reiniciala")
+        end
+        return ok, not ok and tostring(err) or nil
+    end,
+})
