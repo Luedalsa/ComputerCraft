@@ -3,6 +3,8 @@
   "files": [
     {"path":"common/agent.lua","size":41393,"sha":"e43b96e5196b1b5e2dac0d20da3efea39db0ae1a"},
     {"path":"common/blueprint.lua","size":6272,"sha":"1f47429712eb270af5f007d85b63a17614378905"},
+    {"path":"common/contract_net.lua","size":6234,"sha":"6d271c82e19281200ef0e766f50e6e2d3e36bacd"},
+    {"path":"common/contractctl.lua","size":2074,"sha":"1c9a2d0f49d8ac81f7e65dec86632847ba361d26"},
     {"path":"common/deployer.lua","size":10272,"sha":"bed469b447c2fd62fc3d5946d502a069877ec0e7"},
     {"path":"common/deployer_config.lua","size":2286,"sha":"699a1ecc85e22872ba95232fe97941bb6d7876b7"},
     {"path":"common/inflate.lua","size":11060,"sha":"8e9609a9953771407cf40cfbce654d93afc11afc"},
