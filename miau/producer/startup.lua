@@ -201,6 +201,8 @@ end
 local pushed, perr = agent.inventory.pushToBuffer(STAGING_SLOT)
 if not pushed then error(("no se pudo pasar %s al minecart: %s"):format(TARGET, tostring(perr)), 0) end
 
+agent.inventory.unflush()
+
 ok, err = agent.actuator.collectMinecartPacket()
 if not ok then error(("no se pudo recoger el minecart packet: %s"):format(tostring(err)), 0) end
 
