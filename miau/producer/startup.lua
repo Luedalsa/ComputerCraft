@@ -4,7 +4,8 @@
 ---
 -- Punto de entrada del producer: fabrica TARGET con su receta de crafting de
 -- recipes.lua. Deriva los ingredientes de la receta, los pide por PITP, los coloca en
--- la rejilla 3x3 de la turtle y craftea.
+-- la rejilla 3x3 de la turtle y craftea. Al terminar pasa el resultado al minecart,
+-- recoge el cart y lo devuelve al slot PITP del jugador.
 --
 -- Cada celda de la receta recibe CRAFTS items, asi que el pedido escala igual.
 --
@@ -15,6 +16,7 @@
 
 local agent = require("agent")
 local pitp = require("pitp")
+local config = require("pitp_config")
 local recipes = require("recipes")
 
 -- Item a fabricar (debe existir en recipes.crafting) y crafteos por ciclo. Se pueden
@@ -194,4 +196,15 @@ if equippedByUs then
     end
 end
 
-agent.inventory.pushToBuffer(STAGING_SLOT)
+-- El resultado del crafteo va al minecart (buffer); despues se recoge el cart y se le
+-- entrega al jugador en el slot PITP.
+local pushed, perr = agent.inventory.pushToBuffer(STAGING_SLOT)
+if not pushed then error(("no se pudo pasar %s al minecart: %s"):format(TARGET, tostring(perr)), 0) end
+
+ok, err = agent.actuator.collectMinecartPacket()
+if not ok then error(("no se pudo recoger el minecart packet: %s"):format(tostring(err)), 0) end
+
+-- Envia el cart recogido al slot PITP del jugador a traves del inventory manager.
+ok, err = pitp.returnCart()
+if not ok then error(("no se pudo devolver el minecart al jugador: %s"):format(tostring(err)), 0) end
+print(("producer: %s x%d entregado en el slot %d del jugador"):format(TARGET, CRAFTS, config.PACKET_SLOT))

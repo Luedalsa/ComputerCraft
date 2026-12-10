@@ -17,6 +17,7 @@
 --   })
 --   local ok, stored = pitp.store()
 --   local ok, msg = pitp.flush()
+--   local ok, msg = pitp.returnCart()
 --
 -- Todas las funciones devuelven ok, resultado_o_error.
 
@@ -154,6 +155,47 @@ local function pullCartToTurtle(manager, hash)
     if not exported then return false, err end
 
     return waitForTurtleCart(hash)
+end
+
+--- Devuelve al slot PITP del jugador el minecart packet que hay en la turtle.
+-- Es el paso inverso de pullCartToTurtle(): el inventory manager importa el cart desde
+-- el contenedor de CART_DIRECTION (donde esta la turtle) al slot PACKET_SLOT.
+-- @param hash string|nil  hash NBT del cart a entregar (nil = el primero que haya)
+-- @return boolean, string|nil
+function M.returnCart(hash)
+    local manager, derr = discoverManager()
+    if not manager then return false, derr end
+    local ok, oerr = checkOwner(manager)
+    if not ok then return false, oerr end
+
+    local slot, detail = agent.inventory.findPacketSlot(hash)
+    if not slot then
+        return false, "no hay un minecart packet en el inventario de la turtle"
+    end
+    if type(detail.nbt) ~= "string" or detail.nbt == "" then
+        return false, "el minecart packet de la ranura " .. slot .. " no tiene hash NBT"
+    end
+
+    local filter = {
+        name = detail.name,
+        toSlot = config.PACKET_SLOT,
+        count = 1,
+        nbtHash = detail.nbt,
+    }
+    local deadline = now() + config.CART_TRANSFER_TIMEOUT
+    repeat
+        local iok, moved, ierr = pcall(manager.importItem, config.CART_DIRECTION, filter)
+        if not iok then
+            return false, "inventory manager: " .. tostring(moved)
+        end
+        if ierr then
+            return false, "inventory manager: " .. tostring(ierr)
+        end
+        if movedCount(moved) > 0 then return true end
+        sleep(config.POLL_INTERVAL)
+    until now() >= deadline
+    return false, ("el inventory manager no movio el minecart al slot %d del jugador")
+        :format(config.PACKET_SLOT)
 end
 
 -- ------------------------------------------------------------------ pedido
