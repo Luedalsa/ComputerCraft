@@ -409,6 +409,11 @@ local crafting = {
         [5] = "minecraft:iron_ingot",
         [6] = "minecraft:iron_ingot",
     },
+    ["minecraft:name_tag"] = { -- create:crafting/appliances/name_tag; #c:dyes/black -> minecraft:black_dye; #c:strings -> minecraft:string
+        [1] = "minecraft:black_dye",
+        [2] = "minecraft:string",
+        [3] = "create:cardboard",
+    },
     ["minecraft:nether_bricks"] = { -- minecraft:nether_bricks
         [1] = "minecraft:nether_brick",
         [2] = "minecraft:nether_brick",

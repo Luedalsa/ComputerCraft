@@ -25,6 +25,7 @@ return {
     ["minecraft:minecart"]                       = { min = 1, target = 1, output = 1 },
     ["minecraft:piston"]                         = { min = 4, target = 4, output = 1 },
     ["minecraft:diamond_pickaxe"]                = { min = 1, target = 1, output = 1 },
+    ["minecraft:name_tag"]                       = { min = 8, target = 8, output = 1 },
     ["minecraft:nether_brick"]                   = { min = 64, target = 64, output = 1 },
     ["minecraft:charcoal"]                       = { min = 576, target = 576, output = 1 },
     ["minecraft:netherite_scrap"]                = { min = 8, target = 8, output = 1 },
