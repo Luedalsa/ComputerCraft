@@ -24,6 +24,8 @@ redstone.setOutput("front", false)
 os.sleep(1) -- FIXME temp fix
 redstone.setOutput("front", true)
 os.sleep(1) -- FIXME temp fix
+agent.actuator.dig("right")
+os.sleep(1) -- FIXME temp fix
 agent.actuator.placeFromInventory("create:wrench")
 os.sleep(1) -- FIXME temp fix
 agent.actuator.placeFromInventory("minecraft:minecart")
