@@ -24,7 +24,7 @@
     {"path":"miau/inventory_manager/startup.lua","size":385,"sha":"ebaa7ab1b8eab4f33fc3f41e590c5cab0cc97ed2"},
     {"path":"miau/nbt/miau_packet_cart.nbt","size":357,"sha":"415f37b767c8c72882bfd2b6947f089095440fb1"},
     {"path":"miau/producer/recipes.lua","size":60504,"sha":"9734c8c85f46ac9c0f18eae5be78a6668eb2a94b"},
-    {"path":"miau/producer/startup.lua","size":7736,"sha":"897fa5bd39fb150ced51eb8d811ea249d54bd85d"},
+    {"path":"miau/producer/startup.lua","size":7779,"sha":"7cdb1928c5efdbb99cc238de5f5ac7f61fb513c2"},
     {"path":"miau/stock_manager_(deprecated)/autocrafter.lua","size":3717,"sha":"6b3b9927115534f027be202a9b0f20650a09ba77"},
     {"path":"miau/stock_manager_(deprecated)/config.lua","size":824,"sha":"e7e8c5ca2fa557ce694a3e7c3f8f12e1315a723f"},
     {"path":"miau/stock_manager_(deprecated)/devices.lua","size":433,"sha":"ad3d7a2ad381baaa331ec0e380c5a1667cb2d482"},

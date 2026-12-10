@@ -193,3 +193,5 @@ if equippedByUs then
         print("producer: inventario lleno, la mesa de crafteo queda equipada")
     end
 end
+
+agent.inventory.pushToBuffer(STAGING_SLOT)
