@@ -10,7 +10,7 @@ local shell = _ENV["shell"]
 
 assert(shell, "shell no disponible")
 
-local JOB = "job_script"
+local JOB = "job_script.lua"
 
 -- Sin job_script no hay nada que lanzar.
 if not shell.resolveProgram(JOB) then
