@@ -19,4 +19,7 @@ agent.inventory.pushToBuffer(agent.inventory.findSlot("create:portable_storage_i
 os.sleep(1) -- FIXME temp fix
 
 redstone.setOutput("front", false)
+os.sleep(1) -- FIXME temp fix
 redstone.setOutput("front", true)
+os.sleep(1) -- FIXME temp fix
+agent.actuator.placeFromInventory("create:wrench")
