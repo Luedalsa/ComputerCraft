@@ -24,7 +24,6 @@ local agent = require("agent")
 local config = require("config")
 local protocol = require("pitp_protocol")
 local pitp = require("pitp_config")
-local cart = require("pitp_cart")
 
 -- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
 local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")
@@ -344,7 +343,7 @@ local function serve(request)
 
     -- Elegir un cart vacio del stock. Si una transferencia anterior fallo a medias, su
     -- cart lleno se marca en dirtyHashes y no se vuelve a usar para un pedido nuevo.
-    local emptySlot, emptyDetail = cart.findSlot(nil, dirtyHashes)
+    local emptySlot, emptyDetail = agent.inventory.findPacketSlot(nil, dirtyHashes)
     if not emptySlot then
         return errorResponse(id, "no hay minecart packet vacio en el inventario del storage")
     end
@@ -352,18 +351,18 @@ local function serve(request)
         return errorResponse(id, "el minecart packet del stock no tiene hash NBT")
     end
 
-    local beforeHashes = cart.hashes()
+    local beforeHashes = agent.inventory.packetHashes()
 
     --- Marca como no vacio el cart que se acaba de recoger, para no reutilizarlo.
     local function markCollectedDirty()
-        local s, d = cart.findNew(beforeHashes)
+        local s, d = agent.inventory.findNewPacket(beforeHashes)
         if s and d and d.nbt then
             dirtyHashes[d.nbt] = true
             log("Aviso: minecart con restos en la ranura %d (hash %s); no se reutilizara", s, d.nbt)
         end
     end
 
-    local placed, perr = cart.place(emptyDetail.nbt)
+    local placed, perr = agent.actuator.placeMinecartPacket(emptyDetail.nbt)
     if not placed then return errorResponse(id, perr) end
     log("Minecart packet colocado; transfiriendo desde %s", tostring(vaultName))
 
@@ -372,24 +371,24 @@ local function serve(request)
         config.PORTABLE_STORAGE_INTERFACE_NAME,
         "portable storage interface")
     if not psi then
-        cart.collect()
+        agent.actuator.collectMinecartPacket()
         return errorResponse(id, pserr)
     end
 
     local moved, merr = transfer(vault, psiName, entries)
     if not moved then
-        cart.collect()
+        agent.actuator.collectMinecartPacket()
         markCollectedDirty()
         return errorResponse(id, "transferencia incompleta: " .. tostring(merr))
     end
 
-    local collected, cerr = cart.collect()
+    local collected, cerr = agent.actuator.collectMinecartPacket()
     if not collected then
         markCollectedDirty()
         return errorResponse(id, "no se pudo recoger el minecart packet: " .. tostring(cerr))
     end
 
-    local slot, detail = cart.findNew(beforeHashes)
+    local slot, detail = agent.inventory.findNewPacket(beforeHashes)
     if not slot then
         return errorResponse(id, "no se encontro el minecart packet recogido en el inventario")
     end

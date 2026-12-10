@@ -8,9 +8,11 @@
 --
 -- Responsabilidades:
 --   agent.sensor       lecturas sin efectos (observa el entorno)
---   agent.actuator     acciones con efecto en el mundo (place, dig, drop, craft)
+--   agent.actuator     acciones con efecto en el mundo (place, dig, drop, craft) y el ciclo
+--                      fisico del minecart packet PITP (placeMinecartPacket/collect...)
 --   agent.tool         herramientas equipables (pico, wrench...) por lado
---   agent.inventory    estado local del nodo: consultas, snapshots, transferencias y cursor
+--   agent.inventory    estado local del nodo: consultas (incluidos los minecart packet),
+--                      snapshots, transferencias y cursor
 --   agent.peripherals  service discovery: localiza endpoints (perifericos) por tipo
 --   agent.peripheralSet  label del peripheralset en uso (string) o nil
 --   agent.panic        fallo irrecuperable del nodo (STUB)
@@ -49,6 +51,9 @@ local peripheralGetNames = peripheralApi.getNames
 local peripheralGetType = peripheralApi.getType
 assert(peripheralFind, "peripheral.find no disponible")
 
+-- Global de ComputerCraft (se lee con rawget para evitar avisos del analizador)
+local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")
+
 local SLOT_COUNT = 16
 
 -- Lado de la herramienta -> funcion de la turtle que equipa/desequipa ahi
@@ -79,6 +84,12 @@ local function turtleNode()
         error("esta operacion requiere una turtle", 3)
     end
     return turtleApi
+end
+
+-- pitp_config y pitp_protocol se cargan en la primera llamada, no al cargar este modulo:
+-- pitp_protocol requiere agent, asi que hacerlo arriba crearia un ciclo de require.
+local function pitpModules()
+    return require("pitp_config"), require("pitp_protocol")
 end
 
 -- ------------------------------------------------------------------ panic (STUB)
@@ -346,6 +357,55 @@ function inventory.resetCursor()
     turtleNode().select(1)
 end
 
+-- ------------------------------------------------------------------ minecart packet (PITP)
+
+--- Ranura del inventario con un minecart packet (y, si se indica, con ese hash NBT).
+-- Sin hash devuelve el primer minecart packet del protocolo.
+-- @param hash string|nil
+-- @param exclude table|nil  conjunto { [hash] = true } de carts que no hay que devolver
+-- @return number|nil, table|nil  ranura y detalle
+function inventory.findPacketSlot(hash, exclude)
+    local _, protocol = pitpModules()
+    for slot = 1, SLOT_COUNT do
+        local detail = inventory.detail(slot, true)
+        if protocol.isPacket(detail)
+            and not (exclude and detail.nbt and exclude[detail.nbt])
+            and (hash == nil or (detail.nbt and detail.nbt:lower() == hash:lower())) then
+            return slot, detail
+        end
+    end
+    return nil
+end
+
+--- Conjunto de hashes NBT de los minecarts packet que hay ahora en la turtle.
+-- Sirve para distinguir el cart recien recogido de otros carts que ya estuvieran.
+-- @return table  { [hash] = true }
+function inventory.packetHashes()
+    local _, protocol = pitpModules()
+    local set = {}
+    for slot = 1, SLOT_COUNT do
+        local detail = inventory.detail(slot, true)
+        if protocol.isPacket(detail) and detail.nbt then
+            set[detail.nbt] = true
+        end
+    end
+    return set
+end
+
+--- Busca un minecart packet que no estuviera antes (el recien recogido).
+-- @param before table  resultado de inventory.packetHashes() antes de colocar el cart
+-- @return number|nil, table|nil
+function inventory.findNewPacket(before)
+    local _, protocol = pitpModules()
+    for slot = 1, SLOT_COUNT do
+        local detail = inventory.detail(slot, true)
+        if protocol.isPacket(detail) and detail.nbt and not before[detail.nbt] then
+            return slot, detail
+        end
+    end
+    return nil
+end
+
 -- ------------------------------------------------------------------ tool
 
 --- Falla si `side` no es un lado valido para equipar ("left" o "right").
@@ -600,6 +660,160 @@ function actuator.craft(limit, outputSlot)
     if outputSlot then t.select(outputSlot) end
     local ok, err = t.craft(limit)
     if not ok then return false, tostring(err) end
+    return true
+end
+
+-- ------------------------------------------------------------------ minecart packet (PITP)
+--
+-- Ciclo fisico del minecart packet, igual en el storage cluster y en la computadora
+-- solicitante. Toda la interaccion con la turtle (giros, place, digUp, inventario) pasa
+-- por el agente.
+--
+-- Colocar:
+--   dos vueltas a la derecha -> rail -> minecart con display name -> PSI arriba
+--   -> dos vueltas a la derecha
+-- Recoger:
+--   dos vueltas a la derecha -> place() con wrench -> equipar pico y digUp()
+--   -> dos vueltas a la derecha
+
+local function turnAround()
+    local ok, err = actuator.turnRight()
+    if not ok then return false, err end
+    return actuator.turnRight()
+end
+
+--- Indica si el nombre de bloque es un rail (normal, powered, detector o activator).
+-- @param name string|nil
+-- @return boolean
+local function isRail(name)
+    return type(name) == "string" and name:match("rail$") ~= nil
+end
+
+--- Recoge solo el cart (usa el wrench) y vuelve a la orientacion original. No toca el
+-- bloque de encima; eso lo hace collectMinecartPacket() despues.
+-- @return boolean, string|nil
+local function pickUpMinecartPacket()
+    local config = require("pitp_config")
+
+    local ok, err = turnAround()
+    if not ok then return false, "giro: " .. tostring(err) end
+
+    local placed, perr = actuator.placeFromInventory(config.WRENCH)
+    if not placed then
+        turnAround()
+        return false, "wrench: " .. tostring(perr)
+    end
+    sleep(config.SETTLE_DELAY)
+
+    local back, berr = turnAround()
+    if not back then return false, "giro: " .. tostring(berr) end
+    return true
+end
+
+--- Coloca un minecart packet en el bloque de enfrente.
+-- @param hash string|nil  si se indica, coloca exactamente el cart con ese hash NBT
+-- @return boolean, string|nil
+function actuator.placeMinecartPacket(hash)
+    local config = require("pitp_config")
+
+    local cartSlot = inventory.findPacketSlot(hash)
+    if not cartSlot then
+        if hash then
+            return false, "no hay un minecart packet con el hash " .. hash .. " en el inventario"
+        end
+        return false, "falta en el inventario: " .. config.CART_DISPLAY_NAME
+    end
+
+    -- El PSI va encima. Se reutiliza el que ya este colocado de un ciclo anterior; si no
+    -- hay nada, hace falta en el inventario. Comprobarlo antes de colocar evita dejar el
+    -- cart en el mundo y tener que recuperarlo.
+    local up = sensor.upBlockName()
+    if up ~= nil and up ~= config.PORTABLE_STORAGE_INTERFACE then
+        return false, "el bloque de encima no esta libre: " .. tostring(up)
+    end
+    if up == nil and not inventory.findSlot(config.PORTABLE_STORAGE_INTERFACE) then
+        return false, "falta en el inventario: " .. config.PORTABLE_STORAGE_INTERFACE
+    end
+
+    local ok, err = turnAround()
+    if not ok then return false, "giro: " .. tostring(err) end
+
+    -- El rail se queda en el suelo al recoger el cart; en el siguiente pedido se reutiliza.
+    local front = sensor.frontBlockName()
+    if isRail(front) then
+        -- ya hay via, no hace falta colocar otra
+    elseif front ~= nil then
+        turnAround()
+        return false, "el bloque de delante no esta libre: " .. tostring(front)
+    else
+        if not inventory.findSlot(config.RAIL) then
+            turnAround()
+            return false, "falta en el inventario: " .. config.RAIL
+        end
+        ok, err = actuator.placeFromInventory(config.RAIL)
+        if not ok then
+            turnAround()
+            return false, "rail: " .. tostring(err)
+        end
+    end
+
+    ok, err = actuator.placeFromSlot(cartSlot)
+    if not ok then
+        turnAround()
+        return false, "minecart: " .. tostring(err)
+    end
+
+    if up == nil then
+        ok, err = actuator.placeUpFromInventory(config.PORTABLE_STORAGE_INTERFACE)
+        if not ok then
+            -- El cart ya esta colocado: recuperarlo para no dejar el puesto ocupado.
+            turnAround()
+            pickUpMinecartPacket()
+            return false, "portable storage interface: " .. tostring(err)
+        end
+    end
+
+    ok, err = turnAround()
+    if not ok then return false, "giro: " .. tostring(err) end
+
+    sleep(config.SETTLE_DELAY)
+    return true
+end
+
+--- Recoge el minecart packet colocado en el bloque de enfrente y el PSI de encima.
+-- @return boolean, string|nil
+function actuator.collectMinecartPacket()
+    local config = require("pitp_config")
+
+    local picked, perr = pickUpMinecartPacket()
+    if not picked then return false, perr end
+
+    local equipped = tool.equipped(config.PICKAXE_SIDE)
+    local equippedByUs = false
+    if not (equipped and equipped.name == config.PICKAXE) then
+        local slot = inventory.findSlot(config.PICKAXE)
+        if not slot then
+            return false, "falta en el inventario: " .. config.PICKAXE
+        end
+        local eok, eerr = tool.equipFromSlot(config.PICKAXE_SIDE, slot)
+        if not eok then
+            return false, "no se pudo equipar el pico: " .. tostring(eerr)
+        end
+        equippedByUs = true
+    end
+
+    local dug, derr = actuator.digUp(config.PICKAXE_SIDE)
+
+    if equippedByUs then
+        local empty = inventory.findEmptySlot()
+        if empty then
+            tool.unequipIntoSlot(config.PICKAXE_SIDE, empty)
+        else
+            print("Aviso: inventario lleno, el pico queda equipado")
+        end
+    end
+
+    if not dug then return false, "digUp: " .. tostring(derr) end
     return true
 end
 

@@ -11,7 +11,7 @@
 --            El inventory manager mueve el minecart desde su lado derecho al slot 18
 --            del jugador; la computadora solicitante comprueba el hash NBT, exporta el
 --            minecart a su contenedor de salida y espera a que llegue a su inventario
---            para colocarlo con la rutina de pitp_cart.lua.
+--            para colocarlo con agent.actuator.placeMinecartPacket().
 --   guardar: la turtle suelta los items en el inventario que tiene debajo.
 
 -- Presupuesto de tiempo de una solicitud (segundos). El solicitante espera la respuesta

@@ -7,7 +7,7 @@
 -- una solicitud por rednet, el storage cluster contesta con el hash NBT del minecart
 -- packet que contiene el pedido y el inventory manager lo deja en el slot del jugador.
 -- Esta turtle comprueba el hash, exporta el minecart a su contenedor de salida y espera
--- a que llegue a su inventario para colocarlo con la rutina de pitp_cart.lua.
+-- a que llegue a su inventario para colocarlo con agent.actuator.placeMinecartPacket().
 --
 -- Uso:
 --   local pitp = require("pitp")
@@ -22,7 +22,6 @@
 
 local config = require("pitp_config")
 local protocol = require("pitp_protocol")
-local cart = require("pitp_cart")
 local agent = require("agent")
 
 -- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
@@ -139,7 +138,7 @@ end
 local function waitForTurtleCart(hash)
     local deadline = now() + config.CART_TRANSFER_TIMEOUT
     repeat
-        if cart.findSlot(hash) then return true end
+        if agent.inventory.findPacketSlot(hash) then return true end
         sleep(config.POLL_INTERVAL)
     until now() >= deadline
     return false, "el minecart packet no llego al inventario de la turtle desde " .. config.CART_DIRECTION
@@ -149,7 +148,7 @@ end
 -- @return boolean, string|nil
 local function pullCartToTurtle(manager, hash)
     -- Si ya esta en la turtle (p. ej. de un intento anterior), no hay nada que mover.
-    if cart.findSlot(hash) then return true end
+    if agent.inventory.findPacketSlot(hash) then return true end
 
     local exported, err = exportCart(manager, hash)
     if not exported then return false, err end
@@ -215,7 +214,7 @@ function M.request(entries, opts)
     if not pulled then return false, perr end
     log("Minecart packet en el inventario de la turtle")
 
-    local placed, plerr = cart.place(response.hash)
+    local placed, plerr = agent.actuator.placeMinecartPacket(response.hash)
     if not placed then return false, plerr end
     log("Minecart packet colocado")
 
