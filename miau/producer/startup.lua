@@ -11,7 +11,7 @@ pitp.request({
     { kind = "item", name = "minecraft:ender_eye", count = 1 },
 })
 
-agent.tool.equipFromSlot("right", agent.findSlot("minecraft:crafting_table"))
+agent.tool.equipFromSlot("right", agent.inventory.findSlot("minecraft:crafting_table"))
 
 local ok, err = agent.inventory.flush()
 if not ok then print(err) end
