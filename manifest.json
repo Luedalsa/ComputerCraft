@@ -51,7 +51,6 @@
     {"path":"miau/stock_manager_(deprecated)/startup.lua","size":1643,"sha":"d157f9ab388e16383e737ac8eec43aa0acde1761"},
     {"path":"miau/storage_cluster/config.lua","size":1366,"sha":"507ff3a32a1973983b4a36f5eacb28e4c5d3daa0"},
     {"path":"miau/storage_cluster/job_script.lua","size":3455,"sha":"c98fd9ba55badb793d63f2e2c904bbace63d77a6"},
-    {"path":"miau/storage_cluster/server.lua","size":20018,"sha":"7187ba313c94e39900c1c7fcbc0003b95614e377"},
-    {"path":"miau/storage_cluster/startup.lua","size":377,"sha":"234f5390aa1459586f45ca9d77992b6ff5db49ec"}
+    {"path":"miau/storage_cluster/server.lua","size":20018,"sha":"7187ba313c94e39900c1c7fcbc0003b95614e377"}
   ]
 }
