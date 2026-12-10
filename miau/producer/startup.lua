@@ -2,45 +2,194 @@
 --- Created by luedalsa
 --- DateTime: 12/9/26 1:27 PM
 ---
+-- Punto de entrada del producer: fabrica TARGET con su receta de crafting de
+-- recipes.lua. Deriva los ingredientes de la receta, los pide por PITP, los coloca en
+-- la rejilla 3x3 de la turtle y craftea.
+--
+-- Cada celda de la receta recibe CRAFTS items, asi que el pedido escala igual.
+--
+-- La turtle tiene 16 ranuras (4x4) y la rejilla de crafteo es una ventana 3x3 dentro
+-- de ellas. Se usa la ventana de arriba a la izquierda; las 7 ranuras que quedan fuera
+-- deben estar vacias para que turtle.craft encuentre la receta, asi que solo se usan
+-- como aparcamiento temporal (STAGING_SLOT), nunca como almacenamiento permanente.
 
-agent = require("agent")
-pitp = require("pitp")
-pitp.request({
-    { kind = "item", name = "minecraft:iron_ingot", count = 4 },
-    { kind = "item", name = "minecraft:redstone", count = 4 },
-    { kind = "item", name = "minecraft:ender_eye", count = 1 },
-})
+local agent = require("agent")
+local pitp = require("pitp")
+local recipes = require("recipes")
 
-agent.tool.equipFromSlot("right", agent.inventory.findSlot("minecraft:crafting_table"))
+-- Item a fabricar (debe existir en recipes.crafting) y crafteos por ciclo. Se pueden
+-- pasar como argumentos: producer <item> [crafteos]
+local args = { ... }
+local TARGET = args[1] or "minecraft:comparator"
+local CRAFTS = math.max(1, math.floor(tonumber(args[2]) or 1))
 
-local ok, err = agent.inventory.flush()
-if not ok then print(err) end
+local CRAFTING_TABLE = "minecraft:crafting_table"
 
-for i = 1, 3 do
-    turtle.select(1)
-    turtle.select(agent.inventory.findEmptySlot())
-    agent.inventory.pullFromBuffer()
-    i = turtle.getItemDetail().name
-    if (i == "minecraft:redstone") then
-        local c = turtle.getItemDetail().count / 4
-        turtle.transferTo(2, c)
-        turtle.transferTo(5, c)
-        turtle.transferTo(7, c)
-        turtle.transferTo(10, c)
+-- Posicion de la receta (1..9, como en la mesa de crafteo) -> ranura de la turtle.
+-- Ventana 3x3 arriba a la izquierda de la cuadricula 4x4:
+--   1 2 3 .        ranuras: 1  2  3  .
+--   4 5 6 .                 5  6  7  .
+--   7 8 9 .                 9 10 11  .
+--   . . . .                 .  .  .  .
+local RECIPE_SLOT = { 1, 2, 3, 5, 6, 7, 9, 10, 11 }
+
+-- Ranuras fuera de la ventana 3x3: deben quedar vacias para craftear.
+local STAGING_SLOT = 4
+
+-- ------------------------------------------------------------------ receta
+
+--- Normaliza la receta ordenada de recipes.crafting a celdas de la rejilla.
+-- @param recipe table  [posicion 1..9] = item | lista de prioridad de items
+-- @return table  lista ordenada de { slot = number, options = { item, ... } }
+local function gridOf(recipe)
+    local grid = {}
+    for position, spec in pairs(recipe) do
+        local slot = RECIPE_SLOT[position]
+        assert(slot, ("%s: posicion %s fuera de la rejilla 3x3 (1..9)"):format(TARGET, tostring(position)))
+        local options = type(spec) == "table" and spec or { spec }
+        assert(#options > 0, ("%s: la posicion %d no tiene items"):format(TARGET, position))
+        grid[#grid + 1] = { slot = slot, options = options }
     end
-    if (i == "minecraft:iron_ingot") then
-        local c = turtle.getItemDetail().count / 4
-        turtle.transferTo(1, c)
-        turtle.transferTo(3, c)
-        turtle.transferTo(9, c)
-        turtle.transferTo(11, c)
-    end
-    if (i == "minecraft:ender_eye") then
-        local c = turtle.getItemDetail().count / 1
-        turtle.transferTo(6, c)
-    end
+    assert(#grid > 0, TARGET .. ": la receta esta vacia")
+    table.sort(grid, function(a, b) return a.slot < b.slot end)
+    return grid
 end
 
-turtle.craft(64)
+--- Fija el item de cada celda y agrupa el pedido por item.
+-- Se usa el preferido (primer item de la lista de prioridad): es el que se pide al
+-- almacenamiento, que entrega exactamente esa entrada.
+-- @return table  entradas { kind = "item", name = ..., count = ... } para pitp.request
+local function requestOf(grid)
+    local byName, entries = {}, {}
+    for _, cell in ipairs(grid) do
+        cell.item = cell.options[1]
+        local entry = byName[cell.item]
+        if not entry then
+            entry = { kind = "item", name = cell.item, count = 0 }
+            byName[cell.item] = entry
+            entries[#entries + 1] = entry
+        end
+        entry.count = entry.count + CRAFTS
+    end
+    table.sort(entries, function(a, b) return a.name < b.name end)
+    return entries
+end
 
-agent.tool.unequipIntoSlot("right", agent.inventory.findEmptySlot())
+-- ------------------------------------------------------------------ rejilla
+
+--- Celdas a las que aun les falta el item indicado.
+-- @return table  lista de celdas
+local function waitingCells(grid, name, filled)
+    local cells = {}
+    for _, cell in ipairs(grid) do
+        if cell.item == name and filled[cell.slot] < CRAFTS then
+            cells[#cells + 1] = cell
+        end
+    end
+    return cells
+end
+
+--- Indica si todas las celdas de la receta ya tienen sus CRAFTS items.
+local function isComplete(grid, filled)
+    for _, cell in ipairs(grid) do
+        if filled[cell.slot] < CRAFTS then return false end
+    end
+    return true
+end
+
+--- Deja vacia la ranura de aparcamiento. Si tiene sobrantes, los devuelve al buffer:
+-- cualquier item fuera de la ventana 3x3 impediria que turtle.craft encuentre la receta.
+-- @return boolean, string|nil
+local function clearStaging()
+    if agent.inventory.detail(STAGING_SLOT) == nil then return true end
+    local ok, err = agent.inventory.pushToBuffer(STAGING_SLOT)
+    if not ok then
+        return false, ("no se pudo devolver al buffer el sobrante de la ranura %d: %s")
+            :format(STAGING_SLOT, tostring(err))
+    end
+    return true
+end
+
+--- Saca stacks del buffer y los reparte en las celdas de la rejilla hasta completarla.
+-- @return boolean, string|nil
+local function fillGrid(grid)
+    local filled = {}
+    for _, cell in ipairs(grid) do filled[cell.slot] = 0 end
+
+    while not isComplete(grid, filled) do
+        local ok, err = clearStaging()
+        if not ok then return false, err end
+
+        ok, err = agent.inventory.pullFromBuffer(nil, STAGING_SLOT)
+        if not ok then
+            return false, "no se pudo sacar del buffer: " .. tostring(err)
+        end
+
+        local detail = agent.inventory.detail(STAGING_SLOT)
+        if not detail then
+            return false, "el buffer no devolvio ningun item"
+        end
+
+        local cells = waitingCells(grid, detail.name, filled)
+        if #cells == 0 then
+            return false, ("el buffer devolvio %s, que no es un ingrediente de %s")
+                :format(detail.name, TARGET)
+        end
+
+        for _, cell in ipairs(cells) do
+            local missing = CRAFTS - filled[cell.slot]
+            filled[cell.slot] = filled[cell.slot] + agent.inventory.transfer(STAGING_SLOT, cell.slot, missing)
+        end
+    end
+
+    -- Puede quedar un sobrante si el almacen entrego mas de lo pedido: se devuelve al
+    -- buffer para que la ventana 3x3 quede limpia antes de craftear.
+    return clearStaging()
+end
+
+-- ------------------------------------------------------------------ programa
+
+local recipe = recipes.crafting[TARGET]
+assert(recipe, ("recipes.crafting[%s] no existe"):format(TARGET))
+
+local grid = gridOf(recipe)
+local request = requestOf(grid)
+print(("producer: %s x%d (%d item(s) en la receta)"):format(TARGET, CRAFTS, #request))
+
+-- La mesa se equipa ANTES de pedir y de vaciar el inventario: asi no ocupa una ranura
+-- durante el pedido ni acaba en el buffer. Si ya estaba equipada se deja como estaba.
+local equipped = agent.tool.equipped("right")
+local equippedByUs = false
+if not (equipped and equipped.name == CRAFTING_TABLE) then
+    local tableSlot = agent.inventory.findSlot(CRAFTING_TABLE)
+    if not tableSlot then
+        error("falta " .. CRAFTING_TABLE .. " en el inventario y no esta equipada", 0)
+    end
+    local eok, eerr = agent.tool.equipFromSlot("right", tableSlot)
+    if not eok then error("no se pudo equipar la mesa de crafteo: " .. tostring(eerr), 0) end
+    equippedByUs = true
+end
+
+local ok, err = pitp.request(request)
+if not ok then
+    error(("no se pudieron pedir los ingredientes de %s: %s"):format(TARGET, tostring(err)), 0)
+end
+
+ok, err = agent.inventory.flush()
+if not ok then error("no se pudo vaciar el inventario en el buffer: " .. tostring(err), 0) end
+
+ok, err = fillGrid(grid)
+if not ok then error(("no se pudo llenar la rejilla de %s: %s"):format(TARGET, tostring(err)), 0) end
+
+ok, err = agent.actuator.craft(CRAFTS, STAGING_SLOT)
+if not ok then error(("no se pudo craftear %s: %s"):format(TARGET, tostring(err)), 0) end
+print(("producer: %s x%d en la ranura %d"):format(TARGET, CRAFTS, STAGING_SLOT))
+
+if equippedByUs then
+    local free = agent.inventory.findEmptySlot()
+    if free then
+        agent.tool.unequipIntoSlot("right", free)
+    else
+        print("producer: inventario lleno, la mesa de crafteo queda equipada")
+    end
+end

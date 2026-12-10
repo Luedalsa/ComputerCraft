@@ -8,9 +8,9 @@
 --
 -- Responsabilidades:
 --   agent.sensor       lecturas sin efectos (observa el entorno)
---   agent.actuator     acciones con efecto en el mundo (place, dig, drop)
+--   agent.actuator     acciones con efecto en el mundo (place, dig, drop, craft)
 --   agent.tool         herramientas equipables (pico, wrench...) por lado
---   agent.inventory    estado local del nodo: consultas, snapshots y cursor
+--   agent.inventory    estado local del nodo: consultas, snapshots, transferencias y cursor
 --   agent.peripherals  service discovery: localiza endpoints (perifericos) por tipo
 --   agent.peripheralSet  label del peripheralset en uso (string) o nil
 --   agent.panic        fallo irrecuperable del nodo (STUB)
@@ -275,13 +275,15 @@ function inventory.pushToBuffer(slot)
 end
 
 --- Saca items del buffer (portable storage interface) al inventario de la turtle.
--- Succiona un stack desde el buffer hacia la ranura seleccionada actualmente / la primera libre.
+-- Succiona desde el buffer hacia `slot` / la ranura seleccionada / la primera libre.
 -- @param count number|nil  cantidad maxima a sacar (nil = un stack completo, comportamiento de suck)
+-- @param slot number|nil  ranura destino; si se omite, se mantiene la seleccionada
 -- @return boolean, string|nil  true si se saco algo, o false y el motivo
-function inventory.pullFromBuffer(count)
+function inventory.pullFromBuffer(count, slot)
     local t = turtleNode()
     local side, err = bufferSide()
     if not side then return false, err end
+    if slot then t.select(slot) end
 
     local ok, serr
     if side == "front" then
@@ -308,6 +310,24 @@ function inventory.pullFromBuffer(count)
 
     if not ok then return false, tostring(serr or "no se pudo sacar items del buffer") end
     return true
+end
+
+--- Mueve hasta `count` items de la ranura `fromSlot` a `toSlot`.
+-- La turtle solo apila si `toSlot` esta vacia o tiene el mismo item, asi que el numero
+-- movido puede ser menor que `count`.
+-- @param fromSlot number  ranura origen
+-- @param toSlot number  ranura destino
+-- @param count number|nil  maximo a mover (nil = todo el stack)
+-- @return number, string|nil  items movidos, o 0 y el motivo si falla
+function inventory.transfer(fromSlot, toSlot, count)
+    local t = turtleNode()
+    if fromSlot == toSlot then return 0 end
+
+    local before = t.getItemCount(fromSlot)
+    t.select(fromSlot)
+    local ok, err = t.transferTo(toSlot, count)
+    if not ok then return 0, tostring(err) end
+    return before - t.getItemCount(fromSlot)
 end
 
 --- Vacia todo el inventario de la turtle en el buffer (portable storage interface).
@@ -565,6 +585,22 @@ function actuator.dropFromSlot(slot, side)
     end
 
     return false, "lado invalido: " .. tostring(side)
+end
+
+--- Craftea con la rejilla 3x3 de la turtle hasta `limit` veces.
+-- La turtle tiene 16 ranuras (4x4) y coloca la rejilla 3x3 en una ventana dentro de ellas;
+-- las ranuras que quedan fuera de esa ventana deben estar vacias. Requiere una crafting
+-- table equipada. El resultado aparece en `outputSlot` si se indica; si no, en la ranura
+-- seleccionada y, si esta ocupada, en la siguiente libre.
+-- @param limit number|nil  maximo de crafteos (nil = los que permita la rejilla)
+-- @param outputSlot number|nil  ranura destino del resultado (debe estar vacia)
+-- @return boolean, string|nil
+function actuator.craft(limit, outputSlot)
+    local t = turtleNode()
+    if outputSlot then t.select(outputSlot) end
+    local ok, err = t.craft(limit)
+    if not ok then return false, tostring(err) end
+    return true
 end
 
 -- ------------------------------------------------------------------ peripherals
