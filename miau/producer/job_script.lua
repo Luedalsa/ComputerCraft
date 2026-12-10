@@ -1,11 +1,11 @@
----
---- Created by luedalsa
---- DateTime: 12/9/26 1:27 PM
----
--- Punto de entrada del producer: fabrica TARGET con su receta de crafting de
--- recipes.lua. Deriva los ingredientes de la receta, los pide por PITP, los coloca en
--- la rejilla 3x3 de la turtle y craftea. Al terminar pasa el resultado al minecart,
--- recoge el cart y lo devuelve al slot PITP del jugador.
+-- job_script.lua
+-- Trabajo del producer: fabrica TARGET con su receta de crafting de recipes.lua.
+-- Lo lanza startup.lua (en una pestana de multishell si esta disponible) con los
+-- argumentos producer <item> [crafteos] reenviados por la linea de comandos.
+--
+-- Deriva los ingredientes de la receta, los pide por PITP, los coloca en la rejilla
+-- 3x3 de la turtle y craftea. Al terminar pasa el resultado al minecart, recoge el
+-- cart y lo devuelve al slot PITP del jugador.
 --
 -- Cada celda de la receta recibe CRAFTS items, asi que el pedido escala igual.
 --
