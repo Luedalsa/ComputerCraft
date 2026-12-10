@@ -11,6 +11,8 @@ pitp.request({
     { kind = "item", name = "minecraft:ender_eye", count = 1 },
 })
 
+agent.tool.equipFromSlot("right", agent.findSlot("minecraft:crafting_table"))
+
 local ok, err = agent.inventory.flush()
 if not ok then print(err) end
 
@@ -39,4 +41,6 @@ for i = 1, 3 do
     end
 end
 
-turtle.craft()
+turtle.craft(64)
+
+agent.tool.unequipIntoSlot("right", agent.inventory.findEmptySlot())
