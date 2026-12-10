@@ -8,7 +8,8 @@
 --
 -- Por tarea: pide los ingredientes de la receta por PITP, los coloca en la rejilla
 -- 3x3 de la turtle y craftea. Al terminar pasa el resultado al minecart, recoge el
--- cart y lo devuelve al slot PITP del jugador.
+-- cart y lo devuelve al slot PITP del jugador. Despues actua como employer: subasta una
+-- tarea "store" para que un storage cluster guarde el contenido de ese cart.
 --
 -- Cada celda de la receta recibe CRAFTS items, asi que el pedido escala igual.
 --
@@ -21,6 +22,7 @@ local agent = require("agent")
 local pitp = require("pitp")
 local config = require("pitp_config")
 local contractNet = require("contract_net")
+local Task = require("task")
 local protocol = require("pitp_protocol")
 
 local args = { ... }
@@ -29,6 +31,10 @@ local args = { ... }
 local TARGET, CRAFTS
 
 local CRAFTING_TABLE = "minecraft:crafting_table"
+
+-- Reintentos de la subasta "store" mientras ningun storage cluster oferte
+local STORE_ATTEMPTS = 20
+local STORE_RETRY_DELAY = 3
 
 -- Posicion de la receta (1..9, como en la mesa de crafteo) -> ranura de la turtle.
 -- Ventana 3x3 arriba a la izquierda de la cuadricula 4x4:
@@ -154,6 +160,22 @@ end
 
 -- ------------------------------------------------------------------ programa
 
+--- Subasta entre los storage clusters el guardado del minecart y espera a que termine,
+-- para que el slot PITP quede libre antes de la siguiente tarea. Lanza error si falla.
+local function storeCart(hash)
+    local task = assert(Task.new({ employerType = "producer", kind = "store", cartHash = hash }))
+    local err
+    for _ = 1, STORE_ATTEMPTS do
+        local ok, derr, worker = contractNet.dispatch(task)
+        if ok then return end
+        err = derr
+        -- Con un worker adjudicado el estado del cart es incierto: no se reasigna.
+        if worker then break end
+        sleep(STORE_RETRY_DELAY)
+    end
+    error("no se pudo guardar el minecart " .. hash .. ": " .. tostring(err), 0)
+end
+
 --- Fabrica `operations` veces la receta. Lanza error si algo falla.
 local function produce(item, recipe, operations)
     TARGET, CRAFTS = item, operations
@@ -204,15 +226,20 @@ local function produce(item, recipe, operations)
     local pushed, perr = agent.inventory.pushToBuffer(STAGING_SLOT)
     if not pushed then error(("no se pudo pasar %s al minecart: %s"):format(TARGET, tostring(perr)), 0) end
 
-    agent.inventory.unflush()
+    ok, err = agent.inventory.unflush()
+    if not ok then error("no se pudo recuperar el inventario del buffer: " .. tostring(err), 0) end
 
     ok, err = agent.actuator.collectMinecartPacket()
     if not ok then error(("no se pudo recoger el minecart packet: %s"):format(tostring(err)), 0) end
 
     -- Envia el cart recogido al slot PITP del jugador a traves del inventory manager.
-    ok, err = pitp.returnCart()
-    if not ok then error(("no se pudo devolver el minecart al jugador: %s"):format(tostring(err)), 0) end
+    local cartHash
+    ok, cartHash = pitp.returnCart()
+    if not ok then error(("no se pudo devolver el minecart al jugador: %s"):format(tostring(cartHash)), 0) end
     print(("producer: %s x%d entregado en el slot %d del jugador"):format(TARGET, CRAFTS, config.PACKET_SLOT))
+
+    storeCart(cartHash)
+    print("producer: minecart guardado en el almacen")
 end
 
 if args[1] then

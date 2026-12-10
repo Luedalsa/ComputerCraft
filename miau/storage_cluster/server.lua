@@ -18,7 +18,8 @@
 -- a una corrutina esperando otro evento se descarta). Con el inbox lleno se rechaza de
 -- inmediato (backpressure); lo caducado se rechaza al sacarlo de la cola.
 --
--- Uso: lo arranca startup.lua (o ejecutar `server` a mano).
+-- Es un modulo: lo arranca job_script.lua, que comparte la turtle con este servidor
+-- mediante server.exclusive().
 
 local agent = require("agent")
 local config = require("config")
@@ -416,6 +417,20 @@ local function serve(request)
     }
 end
 
+-- ------------------------------------------------------------------ exclusion mutua
+
+local busy = false
+
+--- Ejecuta `action` con la turtle en exclusiva (un solo ciclo fisico a la vez).
+local function exclusive(action, ...)
+    while busy do sleep(pitp.POLL_INTERVAL) end
+    busy = true
+    local ok, first, second = pcall(action, ...)
+    busy = false
+    if not ok then error(first, 0) end
+    return first, second
+end
+
 -- ------------------------------------------------------------------ bucle principal
 
 local inbox = {} -- cola FIFO de { sender, message } pendientes de atender
@@ -454,7 +469,7 @@ local function worker()
         else
             local message = job.message
             print(("Atendiendo %s (%s)"):format(tostring(job.sender), tostring(message.id)))
-            local served, response = pcall(serve, message)
+            local served, response = pcall(exclusive, serve, message)
             if not served then
                 response = errorResponse(message.id, tostring(response))
             end
@@ -485,4 +500,9 @@ local function main()
     parallel.waitForAny(listener, worker)
 end
 
-main()
+return {
+    run = main,
+    exclusive = exclusive,
+    waitPeripheral = waitPeripheral,
+    dirtyHashes = dirtyHashes,
+}

@@ -161,7 +161,7 @@ end
 -- Es el paso inverso de pullCartToTurtle(): el inventory manager importa el cart desde
 -- el contenedor de CART_DIRECTION (donde esta la turtle) al slot PACKET_SLOT.
 -- @param hash string|nil  hash NBT del cart a entregar (nil = el primero que haya)
--- @return boolean, string|nil
+-- @return boolean, string  true + hash entregado, o false + error
 function M.returnCart(hash)
     local manager, derr = discoverManager()
     if not manager then return false, derr end
@@ -191,11 +191,26 @@ function M.returnCart(hash)
         if ierr then
             return false, "inventory manager: " .. tostring(ierr)
         end
-        if movedCount(moved) > 0 then return true end
+        if movedCount(moved) > 0 then return true, detail.nbt end
         sleep(config.POLL_INTERVAL)
     until now() >= deadline
     return false, ("el inventory manager no movio el minecart al slot %d del jugador")
         :format(config.PACKET_SLOT)
+end
+
+--- Espera el minecart con ese hash en el slot PITP del jugador y lo trae a la turtle.
+-- @return boolean, string|nil
+function M.fetchCart(hash)
+    if agent.inventory.findPacketSlot(hash) then return true end
+
+    local manager, derr = discoverManager()
+    if not manager then return false, derr end
+    local ok, oerr = checkOwner(manager)
+    if not ok then return false, oerr end
+
+    local item, werr = waitForPlayerCart(manager, hash)
+    if not item then return false, werr end
+    return pullCartToTurtle(manager, hash)
 end
 
 -- ------------------------------------------------------------------ pedido

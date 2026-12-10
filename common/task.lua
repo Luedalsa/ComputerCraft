@@ -54,8 +54,11 @@ local SCHEMA = {
     { "employerType",  isText,                                        "texto" },
     { "term",          function(v) return isInteger(v, 1) end,        "entero >= 1" },
     { "kind",          isText,                                        "texto" },
-    { "item",          isText,                                        "texto" },
-    { "recipe",        function(v) return type(v) == "table" and next(v) ~= nil end, "tabla no vacia" },
+    { "item",          function(v, f) return isText(v) or (v == nil and f.kind == "store") end, "texto" },
+    { "recipe",        function(v, f)
+        return (type(v) == "table" and next(v) ~= nil) or (v == nil and f.kind == "store")
+    end, "tabla no vacia" },
+    { "cartHash",      function(v, f) return isText(v) or (v == nil and f.kind ~= "store") end, "hash NBT" },
     { "operations",    function(v) return isInteger(v, 1) end,        "entero >= 1" },
     { "peripheralSet", function(v) return v == nil or isText(v) end,  "texto o nil" },
     { "priority",      function(v) return isInteger(v, 0) end,        "entero >= 0" },
@@ -69,7 +72,7 @@ local function build(fields)
     for _, property in ipairs(SCHEMA) do
         local name, isValid, requirement = property[1], property[2], property[3]
         local value = fields[name]
-        if not isValid(value) then
+        if not isValid(value, fields) then
             return nil, ("task: '%s' invalido (se esperaba %s)"):format(name, requirement)
         end
         self[name] = copy(value)
@@ -80,9 +83,10 @@ end
 --- Crea una Task nueva (lado del employer).
 -- @param fields table
 --   employerType  string       tipo de employer, p. ej. "stock_manager"
---   kind          string       categoria de la receta, p. ej. "crafting"
---   item          string       item a producir
---   recipe        table        receta de recipes[kind][item]
+--   kind          string       categoria de la receta (p. ej. "crafting") o "store"
+--   item          string       item a producir (no en "store")
+--   recipe        table        receta de recipes[kind][item] (no en "store")
+--   cartHash      string       hash NBT del minecart a guardar (solo "store")
 --   operations    number|nil   veces que se ejecuta la receta (1)
 --   peripheralSet string|nil   label del peripheralset necesario
 --   priority      number|nil   mayor = mas urgente (0)
