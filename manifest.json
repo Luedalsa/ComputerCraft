@@ -2,7 +2,7 @@
   "version": 1,
   "files": [
     {"path":"common/agent.lua","size":41393,"sha":"e43b96e5196b1b5e2dac0d20da3efea39db0ae1a"},
-    {"path":"common/blueprint.lua","size":6272,"sha":"1f47429712eb270af5f007d85b63a17614378905"},
+    {"path":"common/blueprint.lua","size":6464,"sha":"ba8116a694da8f131fd3c8902c61434e453213b7"},
     {"path":"common/contract_net.lua","size":6234,"sha":"6d271c82e19281200ef0e766f50e6e2d3e36bacd"},
     {"path":"common/contractctl.lua","size":1075,"sha":"69e22a5613adeabbddc49f73b17cfffae63dfa97"},
     {"path":"common/deployer.lua","size":10272,"sha":"bed469b447c2fd62fc3d5946d502a069877ec0e7"},
@@ -21,7 +21,7 @@
     {"path":"common/setctl.lua","size":1711,"sha":"bf14ec14f7c8de7669232dd4f0e1c82d7dce41f3"},
     {"path":"common/startup.lua","size":801,"sha":"979684820743005bec6ff80164f0898b6a52f5db"},
     {"path":"common/task.lua","size":5277,"sha":"32d49b5378a1da292a55072560cda9a0d83f6782"},
-    {"path":"common/update.lua","size":10737,"sha":"b589793437bf625517bf9bfe4e1c83579323a6ca"},
+    {"path":"common/update.lua","size":12018,"sha":"a984ddfc0d252b255515341bd7cf6a4e15b8c39b"},
     {"path":"miau/inventory_manager/cart_unloader.lua","size":4928,"sha":"33a7ab07b634f3d55e074a0b66b7288dc74cb917"},
     {"path":"miau/inventory_manager/config.lua","size":663,"sha":"7598aaedcb09cd71013d4f4f30cc5c966dcdba0e"},
     {"path":"miau/inventory_manager/startup.lua","size":385,"sha":"ebaa7ab1b8eab4f33fc3f41e590c5cab0cc97ed2"},

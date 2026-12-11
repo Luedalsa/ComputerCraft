@@ -23,7 +23,11 @@
 --
 -- Ramas: -b elige la rama del repositorio. Queda guardada en .update_branch, asi las
 -- siguientes ejecuciones (y role / blueprint) siguen en ella hasta que se pida otra.
--- Sin nada guardado se usa master. Al terminar se borran los archivos que instalo una
+-- Sin nada guardado se usa master.
+--
+-- Snapshot: la rama (referencia mutable) se resuelve una sola vez a un commit y todo se
+-- descarga de ese commit, asi el manifest y los archivos son de la misma version. El commit
+-- queda en .update_commit para que blueprint lea de ese mismo snapshot. Al terminar se borran los archivos que instalo una
 -- actualizacion anterior y que ya no existen en el estado nuevo (otra rama u otro rol).
 --
 -- Uso:
@@ -87,7 +91,7 @@ end
 
 local current = loadBranch()
 local branch = requested or current
-local BASE_URL = "https://raw.githubusercontent.com/" .. REPO .. "/" .. branch .. "/"
+local COMMIT_FILE = fs.combine(dest, ".update_commit")
 print("Rama: " .. branch .. (branch ~= current and (" (antes " .. current .. ")") or ""))
 
 local function get(url)
@@ -97,6 +101,26 @@ local function get(url)
     r.close()
     if not ok then error(url .. " -> " .. tostring(body), 0) end
     return body or ""
+end
+
+--- Resuelve la rama a su commit actual con el protocolo smart HTTP de git (el de git fetch),
+-- que no gasta el limite de la API REST.
+local function resolveSnapshot(name)
+    local refs = get("https://github.com/" .. REPO .. ".git/info/refs?service=git-upload-pack")
+    -- Busqueda literal: el nombre de la rama puede tener '.' o '-'
+    local at = refs:find(" refs/heads/" .. name .. "\n", 1, true)
+    local commit = at and at > 40 and refs:sub(at - 40, at - 1)
+    if not commit or not commit:match("^%x+$") then
+        error("No se pudo resolver la rama " .. name, 0)
+    end
+    return commit
+end
+
+local function saveCommit(commit)
+    local f, e = fs.open(COMMIT_FILE, "w")
+    if not f then error(COMMIT_FILE .. " -> " .. tostring(e), 0) end
+    f.write(commit)
+    f.close()
 end
 
 local CACHE_FILE = fs.combine(dest, ".update_cache")
@@ -127,7 +151,12 @@ end
 --- Fase 1: obtiene la lista de archivos y descarga su contenido a memoria.
 -- No escribe nada en disco. Lanza error si algo falla.
 -- @return table  lista ordenada de { path, target, body }
+-- @return string commit del que se descargo todo
 local function fetchAll()
+    local commit = resolveSnapshot(branch)
+    local baseUrl = "https://raw.githubusercontent.com/" .. REPO .. "/" .. commit .. "/"
+    print("Commit: " .. commit:sub(1, 7))
+
     -- Label -> carpeta del repositorio (nil si no hay una carpeta que usar)
     local label = os.getComputerLabel()
     local folder
@@ -141,7 +170,7 @@ local function fetchAll()
 
     -- Lista de archivos del repositorio: manifest.json (generado con tools/gen-manifest.mjs).
     -- Se baja de raw.githubusercontent.com, asi no gasta el limite de la API REST (60/h por IP).
-    local manifest = textutils.unserialiseJSON(get(BASE_URL .. "manifest.json"))
+    local manifest = textutils.unserialiseJSON(get(baseUrl .. "manifest.json"))
     if type(manifest) ~= "table" or type(manifest.files) ~= "table" then error("manifest.json invalido", 0) end
     local tree = { tree = {} }
     for _, f in ipairs(manifest.files) do
@@ -204,7 +233,7 @@ local function fetchAll()
             files[#files + 1] = { path = path, target = entry.target, sha = sha }
             print("Sin cambios " .. path)
         else
-            local body = get(BASE_URL .. path)
+            local body = get(baseUrl .. path)
             if expected and #body ~= expected then
                 error(path .. " -> descarga incompleta (" .. #body .. " de " .. expected .. " bytes)", 0)
             end
@@ -212,7 +241,7 @@ local function fetchAll()
             print("Descargado " .. path)
         end
     end
-    return files
+    return files, commit
 end
 
 --- Fase 2: escribe en disco los archivos ya descargados. Lanza error si falla.
@@ -244,7 +273,7 @@ local function collectOrphans(previous, files)
     end
 end
 
-local ok, result = pcall(fetchAll)
+local ok, result, commit = pcall(fetchAll)
 if not ok then
     printError("Fallo la descarga: " .. tostring(result))
     printError("Actualizacion abortada: no se modifico ningun archivo y no se reinicia.")
@@ -254,6 +283,7 @@ end
 local wrote, err = pcall(function()
     writeAll(result)
     saveBranch(branch)
+    saveCommit(commit)
 end)
 if not wrote then
     printError("Fallo al escribir: " .. tostring(err))

@@ -94,21 +94,27 @@ end
 
 local REPO = "Luedalsa/ComputerCraft"
 
--- Rama instalada: la guarda update.lua en .update_branch, junto a este modulo.
+-- Version instalada: update.lua guarda el commit y la rama junto a este modulo.
 local _, modulePath = ...
-local BRANCH_FILE = fs.combine(fs.getDir(modulePath or ""), ".update_branch")
+local MODULE_DIR = fs.getDir(modulePath or "")
 
-local function installedBranch()
-    local f = fs.exists(BRANCH_FILE) and fs.open(BRANCH_FILE, "r")
-    if not f then return "master" end
-    local name = (f.readAll() or ""):match("^%s*(.-)%s*$")
+local function readState(name)
+    local file = fs.combine(MODULE_DIR, name)
+    local f = fs.exists(file) and fs.open(file, "r")
+    if not f then return nil end
+    local value = (f.readAll() or ""):match("^%s*(.-)%s*$")
     f.close()
-    return name ~= "" and name or "master"
+    return value ~= "" and value or nil
+end
+
+-- El commit fija el mismo snapshot que el codigo instalado; la rama es el respaldo.
+local function installedRef()
+    return readState(".update_commit") or readState(".update_branch") or "master"
 end
 
 -- URL del blob en GitHub: raw (sin gastar el limite de la API REST).
 function blueprint.rawUrl(path)
-    return "https://raw.githubusercontent.com/" .. REPO .. "/" .. installedBranch() .. "/" .. path
+    return "https://raw.githubusercontent.com/" .. REPO .. "/" .. installedRef() .. "/" .. path
 end
 
 local function get(url)
