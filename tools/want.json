@@ -62,6 +62,7 @@
     "create:wrench": { "stock": 1, "via": "crafting" },
     "create:linear_chassis": { "stock": 32, "via": "crafting" },
     "create:portable_storage_interface": { "stock": 32, "via": "crafting" },
+    "create:portable_fluid_interface": { "stock": 32, "via": "crafting" },
 
     "createnuclear:coal_dust": { "stock": 64, "via": "crushing" },
     "mekanism:dust_diamond": { "stock": 4, "via": "mekanism_crushing" },

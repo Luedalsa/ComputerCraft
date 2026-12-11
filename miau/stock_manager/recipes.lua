@@ -162,6 +162,10 @@ local crafting = {
         [1] = "create:cogwheel",
         [2] = "create:fluid_pipe",
     },
+    ["create:portable_fluid_interface"] = { -- create:crafting/kinetics/portable_fluid_interface
+        [1] = "create:copper_casing",
+        [2] = "create:chute",
+    },
     ["create:portable_storage_interface"] = { -- create:crafting/kinetics/portable_storage_interface
         [1] = "create:andesite_casing",
         [2] = "create:chute",
