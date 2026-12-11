@@ -26,7 +26,7 @@
     {"path":"miau/inventory_manager/config.lua","size":663,"sha":"7598aaedcb09cd71013d4f4f30cc5c966dcdba0e"},
     {"path":"miau/inventory_manager/startup.lua","size":385,"sha":"ebaa7ab1b8eab4f33fc3f41e590c5cab0cc97ed2"},
     {"path":"miau/nbt/miau_packet_cart.nbt","size":357,"sha":"415f37b767c8c72882bfd2b6947f089095440fb1"},
-    {"path":"miau/printer/startup.lua","size":1318,"sha":"30547a09ea953fc4c4e3a36020335f6b4e045531"},
+    {"path":"miau/printer/startup.lua","size":1555,"sha":"67f5158a6a9900254a5a06287c29833dee25add1"},
     {"path":"miau/producer/job_script.lua","size":11180,"sha":"43e98a59764552d916b744b7314f15d6394a315f"},
     {"path":"miau/producer/recipes.lua","size":60756,"sha":"2a4e11f26b46f517fd29ba614a49365757be3657"},
     {"path":"miau/stock_manager/config.lua","size":486,"sha":"bf12b195a5806a5a29ccd1c2f84a9185f88d54aa"},

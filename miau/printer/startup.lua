@@ -7,6 +7,12 @@ print("I'm a printer!")
 
 agent = require("agent")
 
+agent.actuator.placeFromInventory("minecraft:rail")
+os.sleep(1) -- FIXME temp fix
+agent.actuator.placeFromInventory("create:cart_assembler")
+os.sleep(1) -- FIXME temp fix
+agent.actuator.placeFromInventory("create:minecart_contraption")
+
 redstone.setOutput("front", true)
 
 os.sleep(1) -- FIXME temp fix
