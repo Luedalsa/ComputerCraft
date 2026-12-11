@@ -16,7 +16,8 @@
 -- Un set (peripheralset) es un minecart contraption con un label, p. ej.
 -- "miau.peripheralset.stock_requester"; el label es el nombre del item y la clave en
 -- config.SETS. Solo puede haber UN set desplegado a la vez: se guarda en config.STATE_FILE.
--- El set desplegado se refleja en agent.peripheralSet (el estado se relee en cada operacion).
+-- El agente gobierna agent.peripheralSet (placeSet / adoptSet / releaseSet); este modulo lo
+-- reconcilia con su propio registro (STATE_FILE) cada vez que lee el estado.
 --
 -- Uso:
 --   local deployer = require("deployer")
@@ -51,7 +52,8 @@ end
 -- ------------------------------------------------------------------ estado
 
 -- { deployed = label|nil, since = ms|nil, pickaxe_equipped = true|nil }
--- Cada lectura y cada escritura refresca agent.peripheralSet (el set en uso).
+-- Cada lectura reconcilia con el agente: si este registro dice que hay un set y el agente
+-- aun no lo conoce (estado anterior a agent_state), el agente lo adopta.
 local function loadState()
     local state = {}
     if fs.exists(config.STATE_FILE) then
@@ -69,7 +71,9 @@ local function loadState()
         state.deployed = config.LEGACY_LABEL_PREFIX .. deployed
     end
 
-    agent.peripheralSet = state.deployed
+    if state.deployed and agent.peripheralSet == nil then
+        agent.actuator.adoptSet(state.deployed)
+    end
     return state
 end
 
@@ -77,7 +81,6 @@ local function saveState(state)
     local f = assert(fs.open(config.STATE_FILE, "w"))
     f.write(textutils.serialise(state))
     f.close()
-    agent.peripheralSet = state.deployed
 end
 
 -- El agente conoce el set en uso desde que se carga este modulo
@@ -152,10 +155,11 @@ function M.deploy(label)
     local set = config.SETS[label]
     if not set then return false, "set desconocido: " .. tostring(label) end
 
-    -- Un solo set a la vez
+    -- Un solo set a la vez (el registro de este modulo y el lease del agente deben coincidir)
     local state = loadState()
-    if state.deployed then
-        return false, ("ya hay un set desplegado: %s (recogelo antes)"):format(state.deployed)
+    local active = state.deployed or agent.peripheralSet
+    if active then
+        return false, ("ya hay un set desplegado: %s (recogelo antes)"):format(active)
     end
 
     -- Estado del frente: libre, o con los restos de un despliegue incompleto
@@ -194,7 +198,7 @@ function M.deploy(label)
     setPower(false)
 
     log("Colocando minecart contraption (%s)", label)
-    local ok, err = agent.actuator.placeFromInventory(set.contraption, label)
+    local ok, err = agent.actuator.placeSet(set.contraption, label)
     if not ok then return false, "minecart contraption: " .. err end
 
     sleep(config.SETTLE_DELAY)
@@ -226,6 +230,13 @@ function M.collect()
         return false, "falta en el inventario: " .. config.PICKAXE
     end
 
+    -- El set esta delante de la turtle solo en y=0, r=0 (el ciclo del minecart packet la deja
+    -- de espaldas a el)
+    local aligned, aerr = agent.actuator.alignTo(0, 0)
+    if not aligned then
+        return false, "no se pudo alinear con el set: " .. tostring(aerr)
+    end
+
     local label = state.deployed
     local before = agent.inventory.countOf(set.contraption, label)
 
@@ -253,6 +264,10 @@ function M.collect()
     state.deployed = nil
     state.since = nil
     saveState(state)
+    local restored, rerr = agent.actuator.releaseSet()
+    if not restored then
+        log("Aviso: no se pudieron reequipar las herramientas: %s", tostring(rerr))
+    end
     setPower(false)
     return true
 end
@@ -274,6 +289,7 @@ end
 -- recogio el set a mano y la turtle quedo desincronizada.
 function M.forget()
     saveState({})
+    agent.actuator.releaseSet()
 end
 
 return M

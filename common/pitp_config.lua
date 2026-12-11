@@ -50,6 +50,7 @@ return {
     -- Materiales que la turtle necesita para colocar/recoger un minecart packet
     RAIL = "minecraft:rail",
     PORTABLE_STORAGE_INTERFACE = "create:portable_storage_interface",
+    PORTABLE_FLUID_INTERFACE = "create:portable_fluid_interface",
     WRENCH = "create:wrench",                 -- no se equipa: se usa con place()
     PICKAXE = "minecraft:diamond_pickaxe",    -- se equipa para digUp()
     PICKAXE_SIDE = "right",                   -- "left" | "right"

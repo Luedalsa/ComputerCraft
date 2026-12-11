@@ -6,16 +6,43 @@
 -- sistema distribuido: si cambia el nodo (otra version de CC:Tweaked, otro tipo de
 -- actuador, un mock para pruebas), solo cambia este archivo.
 --
--- Responsabilidades:
---   agent.sensor       lecturas sin efectos (observa el entorno)
---   agent.actuator     acciones con efecto en el mundo (place, dig, drop, craft) y el ciclo
---                      fisico del minecart packet PITP (placeMinecartPacket/collect...)
---   agent.tool         herramientas equipables (pico, wrench...) por lado
---   agent.inventory    estado local del nodo: consultas (incluidos los minecart packet),
---                      snapshots, transferencias y cursor
---   agent.peripherals  service discovery: localiza endpoints (perifericos) por tipo
---   agent.peripheralSet  label del peripheralset en uso (string) o nil
---   agent.panic        fallo irrecuperable del nodo (STUB)
+-- Abstracciones:
+--   agent.sensor         lecturas sin efectos (observa el entorno)
+--   agent.actuator       acciones con efecto en el mundo (move, turn, place, dig, drop, craft),
+--                        la alineacion con el marco de referencia (alignTo), el ciclo de vida
+--                        del set (placeSet / adoptSet / releaseSet) y el ciclo fisico del
+--                        minecart packet PITP (placeMinecartPacket / collectMinecartPacket)
+--   agent.tool           herramientas equipables (pico, wrench...) por lado
+--   agent.inventory      estado local del nodo: consultas (incluidos los minecart packet),
+--                        snapshots, transferencias, cursor y buffer de items
+--   agent.peripherals    service discovery: localiza endpoints (perifericos) por tipo
+--   agent.peripheralSet  label del peripheralset en uso (string) o nil. Solo lectura: lo
+--                        gobiernan actuator.placeSet / adoptSet / releaseSet
+--   agent.pose           pose de la turtle en el marco del set: y, r (0..3), epoch y
+--                        uncertain (solo lectura); agent.pose.resync(y, r) la re-sincroniza
+--   agent.access         pasarelas (gateways) con temperatura: set, packet, itemBuffer y
+--                        fluidBuffer
+--   agent.panic          fallo irrecuperable del nodo (STUB)
+--
+-- Marco de referencia (dead reckoning): la turtle no puede preguntar donde esta, asi que el
+-- agente lleva su pose (y, r) relativa al set en uso. Al colocar un set la pose es y=0, r=0
+-- y empieza un epoch nuevo (una pose de un epoch viejo no significa nada en el nuevo). El
+-- estado se guarda en `agent_state` con write-ahead: antes de mover o girar se anota la pose
+-- de destino; si el nodo muere con la orden en vuelo, al arrancar la pose queda `uncertain`
+-- (y todos los accesos fuera de servicio) hasta agent.pose.resync(y, r).
+--
+-- Accesos: un acceso es una pasarela hacia algo que la turtle solo alcanza en cierta pose.
+-- Esta caliente (`hot`) si ahora se puede usar y fria (`cold`) si no; ambas propiedades se
+-- calculan en cada lectura. heat() / cool() llevan el acceso a cada estado y devuelven
+-- ok, error.
+--   set          y=0, r=0 y sin herramientas en left/right      heat / cool
+--   packet       y=0, r=2                                       heat (no se enfria)
+--   itemBuffer   y=0 y un portable storage interface encima     heat / cool; pushToBuffer y
+--                                                               pullFromBuffer exigen caliente
+--   fluidBuffer  y=1 y un portable fluid interface encima       heat / cool
+--
+-- Fencing: con un set desplegado (lease activo) no se permite moverse en x ni z; con un
+-- buffer caliente no se permite moverse en y. actuator.move devuelve false + el motivo.
 --
 -- Las partes de turtle (sensor, actuator, tool, inventory) solo funcionan en una turtle;
 -- en otra computadora fallan con un error claro. peripherals y panic sirven en cualquier
@@ -28,8 +55,9 @@
 --
 -- Peripheralset: minecart contraption con un label (su nombre de item), p. ej.
 -- "miau.peripheralset.stock_requester". Solo puede haber UNO en uso a la vez (exclusion
--- mutua sobre el frente de la turtle). agent.peripheralSet es el label del set en uso,
--- por ahora un string; lo mantiene deployer.lua, que persiste el estado entre programas.
+-- mutua sobre el frente de la turtle). agent.peripheralSet es el label del set en uso (el
+-- lease); lo fija el agente al colocar o adoptar el set y deployer.lua lo reconcilia con su
+-- propio registro.
 --
 -- Cursor: turtle.select es estado mutable compartido (como un registro global), asi que
 -- cada accion del agente que lo necesita lo posiciona por si misma (select + accion) en
@@ -40,6 +68,7 @@
 --   local slot = agent.inventory.findSlot("minecraft:rail")
 --   local ok, err = agent.actuator.placeFromInventory("minecraft:rail")
 --   local manager = agent.peripherals.discover("inventory_manager")
+--   if agent.access.set.cold then agent.access.set.heat() end
 
 -- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
 local turtleApi = rawget(_G, "turtle") -- nil si esta computadora no es una turtle
@@ -53,6 +82,9 @@ assert(peripheralFind, "peripheral.find no disponible")
 
 -- Global de ComputerCraft (se lee con rawget para evitar avisos del analizador)
 local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")
+local fsApi = rawget(_G, "fs")
+local textutilsApi = rawget(_G, "textutils")
+
 
 local SLOT_COUNT = 16
 
@@ -62,6 +94,15 @@ local EQUIP_FUNCTION_BY_SIDE = {
     right = "equipRight",
 }
 
+-- Archivo donde el agente guarda su estado durable (pose, set en uso, herramientas guardadas)
+local STATE_FILE = "agent_state"
+
+-- Lados con herramienta equipable, en el orden en que se guardan y se reequipan
+local TOOL_SIDES = { "left", "right" }
+
+-- Pasarelas de acceso (agent.access); se definen al final de este archivo
+local access = {}
+
 local agent = {
     SLOT_COUNT = SLOT_COUNT,
     sensor = {},
@@ -69,10 +110,9 @@ local agent = {
     tool = {},
     inventory = {},
     peripherals = {},
-
-    -- Label del peripheralset en uso (string), o nil si no hay ninguno desplegado.
-    -- Lo escribe deployer.lua al desplegar/recoger; el resto solo lo lee.
-    peripheralSet = nil,
+    access = access,
+    -- Ademas: agent.pose (proxy de solo lectura) y agent.peripheralSet (propiedad de solo
+    -- lectura); se definen mas abajo, junto al estado que los respalda.
 }
 
 local sensor, actuator, tool, inventory, peripherals =
@@ -91,6 +131,150 @@ end
 local function pitpModules()
     return require("pitp_config"), require("pitp_protocol")
 end
+
+--- Configuracion del protocolo PITP (pitp_config.lua), que da nombre a los items que la
+-- turtle usa (rail, pico, wrench, PSI, PFI). Se carga en la primera llamada.
+local function pitpConfig()
+    return require("pitp_config")
+end
+
+-- ------------------------------------------------------------------ estado durable (pose y set)
+
+-- Estado del agente: lo que la turtle recuerda de si misma porque el mundo no se lo dice.
+--   y, r       altura y rotacion (0..3 giros a la derecha) respecto al origen del marco
+--   epoch      contador de marcos: cada set colocado inaugura uno nuevo (como un term de
+--              consenso: la pose de un epoch viejo no significa nada en el nuevo)
+--   set        label del set en uso (el lease), o nil
+--   uncertain  true si una orden de movimiento o giro pudo quedar a medias: la pose no es fiable
+--   intent     write-ahead: pose a la que se va mientras la orden esta en vuelo
+--   bare       { left|right = bool } ledger de lados sin herramienta; respaldo cuando la API
+--              de la turtle no puede consultar lo equipado
+--   stowed     { left|right = nombre } herramientas quitadas para calentar el acceso al set
+local state = { y = 0, r = 0, epoch = 0, uncertain = false, bare = {}, stowed = {} }
+
+--- Guarda el estado (checkpoint). Solo las turtles tienen pose.
+local function persist()
+    if not (turtleApi and fsApi and textutilsApi) then return end
+    local file = fsApi.open(STATE_FILE, "w")
+    if not file then return end
+    file.write(textutilsApi.serialise(state))
+    file.close()
+end
+
+local function isRotation(value)
+    return type(value) == "number" and value >= 0 and value <= 3 and value % 1 == 0
+end
+
+--- Recupera el estado guardado. Una orden en vuelo al morir el nodo deja la pose incierta.
+local function loadState()
+    if not (turtleApi and fsApi and textutilsApi and fsApi.exists(STATE_FILE)) then return end
+    local file = fsApi.open(STATE_FILE, "r")
+    if not file then return end
+    local data = textutilsApi.unserialise(file.readAll())
+    file.close()
+    if type(data) ~= "table" then return end
+
+    if type(data.y) == "number" then state.y = data.y end
+    if isRotation(data.r) then state.r = data.r end
+    if type(data.epoch) == "number" then state.epoch = data.epoch end
+    if type(data.set) == "string" then state.set = data.set end
+    state.uncertain = data.uncertain == true
+    for _, side in ipairs(TOOL_SIDES) do
+        if type(data.bare) == "table" and type(data.bare[side]) == "boolean" then
+            state.bare[side] = data.bare[side]
+        end
+        if type(data.stowed) == "table" and type(data.stowed[side]) == "string" then
+            state.stowed[side] = data.stowed[side]
+        end
+    end
+    if data.intent ~= nil then
+        state.uncertain = true
+        persist()
+    end
+end
+loadState()
+
+--- Ejecuta una orden de movimiento o giro de la turtle con write-ahead: anota la pose de
+-- destino ANTES de ejecutar y la confirma DESPUES (la pose nunca va por delante del efecto
+-- real). Si la orden se interrumpe (Ctrl+T) o el nodo muere, la pose queda incierta porque
+-- no se sabe si la orden llego a ejecutarse.
+-- @param newY number  y tras la orden
+-- @param newR number  r tras la orden
+-- @param perform function  la orden; devuelve ok, error
+-- @return boolean, string|nil
+local function commitTransition(newY, newR, perform)
+    if state.uncertain then return perform() end
+
+    state.intent = { y = newY, r = newR }
+    persist()
+    local completed, ok, err = pcall(perform)
+    state.intent = nil
+    if not completed then
+        state.uncertain = true
+        persist()
+        error(ok, 0)
+    end
+    if ok then state.y, state.r = newY, newR end
+    persist()
+    return ok, err
+end
+
+--- Inaugura un marco de referencia nuevo: el set `label` esta delante de la turtle, que pasa
+-- a estar en y=0, r=0. Es la unica forma de fijar agent.peripheralSet.
+local function beginEpoch(label)
+    state.set = label
+    state.y, state.r = 0, 0
+    state.epoch = state.epoch + 1
+    state.uncertain = false
+    state.intent = nil
+    persist()
+end
+
+local poseMethods = {}
+
+--- Declara la pose real de la turtle (para cuando la pose quedo incierta o la turtle se
+-- movio a mano). No mueve nada.
+-- @param y number  altura respecto al origen del marco (entero)
+-- @param r number  giros a la derecha respecto al origen del marco (0..3)
+function poseMethods.resync(y, r)
+    if type(y) ~= "number" or y % 1 ~= 0 then error("y debe ser un entero", 2) end
+    if not isRotation(r) then error("r debe ser 0, 1, 2 o 3", 2) end
+    state.y, state.r = y, r
+    state.uncertain = false
+    state.intent = nil
+    persist()
+end
+
+-- agent.pose: vista de solo lectura del estado (y, r, epoch, uncertain) y sus operaciones
+rawset(agent, "pose", setmetatable({}, {
+    __index = function(_, key)
+        if key == "y" then return state.y end
+        if key == "r" then return state.r end
+        if key == "epoch" then return state.epoch end
+        if key == "uncertain" then return state.uncertain end
+        return poseMethods[key]
+    end,
+    __newindex = function()
+        error("agent.pose es de solo lectura (usa agent.actuator.alignTo o agent.pose.resync)", 2)
+    end,
+}))
+
+-- agent.peripheralSet: el label del set en uso, de solo lectura para el resto del codigo
+setmetatable(agent, {
+    __index = function(_, key)
+        if key == "peripheralSet" then return state.set end
+    end,
+    __newindex = function(_, key, value)
+        if key == "peripheralSet" then
+            error("agent.peripheralSet es de solo lectura (usa agent.actuator.placeSet, adoptSet o releaseSet)", 2)
+        end
+        rawset(agent, key, value)
+    end,
+})
+
+-- Fencing vertical: indica si algun buffer impide moverse en y. Se asigna al final del
+-- archivo, cuando ya existen los accesos.
+local buffersEngaged
 
 -- ------------------------------------------------------------------ panic (STUB)
 
@@ -241,38 +425,18 @@ function inventory.occupiedSlots()
     end
 end
 
--- Selector interno del buffer de almacenamiento portatil (portable storage interface).
-local BUFFER_SELECTOR = "create:portable_storage_interface"
-
--- Resuelve el lado de la turtle donde esta conectado el buffer.
--- @return string|nil, string|nil  lado (front/back/left/right/up/down) o nil+error
-local function bufferSide()
-    local _, name = peripherals.discover(BUFFER_SELECTOR)
-    if not name then
-        return nil, "no se encontro el periferico " .. BUFFER_SELECTOR
-    end
-
-    -- El nombre fisico del periferico indica el lado; la API de turtle usa up/down.
-    local side = name
-    if side == "top" then side = "up" end
-    if side == "bottom" then side = "down" end
-
-    local validSide = { front = true, back = true, left = true, right = true, up = true, down = true }
-    if not validSide[side] then
-        return nil, ("el portable storage interface esta en '%s' (no es un lado adyacente de la turtle)"):format(tostring(name))
-    end
-    return side
-end
+local COLD_ITEM_BUFFER =
+    "el buffer de items esta frio: calientalo antes con agent.access.itemBuffer.heat()"
 
 --- Mueve el stack de la ranura `slot` de la turtle al buffer (portable storage interface).
+-- Solo funciona con el acceso al buffer de items caliente (y=0 y un PSI encima).
 -- @param slot number  ranura de la turtle a vaciar
 -- @return boolean, string|nil  true si se movio todo, o false y el motivo
 function inventory.pushToBuffer(slot)
     local t = turtleNode()
-    local side, err = bufferSide()
-    if not side then return false, err end
+    if not access.itemBuffer.hot then return false, COLD_ITEM_BUFFER end
 
-    local ok, derr = actuator.dropFromSlot(slot, side)
+    local ok, derr = actuator.dropFromSlot(slot, "up")
     if not ok then
         inventory.resetCursor()
         return false, ("no se pudo soltar la ranura %d: %s"):format(slot, tostring(derr))
@@ -286,39 +450,17 @@ function inventory.pushToBuffer(slot)
 end
 
 --- Saca items del buffer (portable storage interface) al inventario de la turtle.
--- Succiona desde el buffer hacia `slot` / la ranura seleccionada / la primera libre.
+-- Solo funciona con el acceso al buffer de items caliente. Succiona desde el buffer hacia
+-- `slot` / la ranura seleccionada / la primera libre.
 -- @param count number|nil  cantidad maxima a sacar (nil = un stack completo, comportamiento de suck)
 -- @param slot number|nil  ranura destino; si se omite, se mantiene la seleccionada
 -- @return boolean, string|nil  true si se saco algo, o false y el motivo
 function inventory.pullFromBuffer(count, slot)
     local t = turtleNode()
-    local side, err = bufferSide()
-    if not side then return false, err end
+    if not access.itemBuffer.hot then return false, COLD_ITEM_BUFFER end
     if slot then t.select(slot) end
 
-    local ok, serr
-    if side == "front" then
-        ok, serr = t.suck(count)
-    elseif side == "up" then
-        ok, serr = t.suckUp(count)
-    elseif side == "down" then
-        ok, serr = t.suckDown(count)
-    elseif side == "back" then
-        t.turnRight(); t.turnRight()
-        ok, serr = t.suck(count)
-        t.turnRight(); t.turnRight()
-    elseif side == "left" then
-        t.turnLeft()
-        ok, serr = t.suck(count)
-        t.turnRight()
-    elseif side == "right" then
-        t.turnRight()
-        ok, serr = t.suck(count)
-        t.turnLeft()
-    else
-        return false, "lado invalido: " .. tostring(side)
-    end
-
+    local ok, serr = t.suckUp(count)
     if not ok then return false, tostring(serr or "no se pudo sacar items del buffer") end
     return true
 end
@@ -577,11 +719,22 @@ function tool.assertValidSide(side, label)
     end
 end
 
+--- Equipa / desequipa en `side` y mantiene el ledger de lados sin herramienta.
+-- Con una ranura vacia seleccionada la orden desequipa: el item pasa a esa ranura.
 local function equip(side, slot)
     local t = turtleNode()
     tool.assertValidSide(side, "side")
     t.select(slot)
-    return t[EQUIP_FUNCTION_BY_SIDE[side]]()
+    local unequipping = t.getItemCount(slot) == 0
+    local ok, err = t[EQUIP_FUNCTION_BY_SIDE[side]]()
+    if not ok and unequipping and tostring(err):lower():find("nothing to equip", 1, true) then
+        ok, err = true, nil -- el lado ya estaba sin herramienta: el estado deseado ya se cumple
+    end
+    if ok then
+        state.bare[side] = unequipping
+        persist()
+    end
+    return ok, err
 end
 
 --- Equipa en `side` el item de la ranura `slot`.
@@ -627,16 +780,18 @@ local DROP_FUNCTION_BY_SIDE = {
     down = "dropDown",
 }
 
---- Gira la turtle 90 grados (no consume combustible).
+--- Gira la turtle 90 grados a la derecha (no consume combustible). Actualiza la rotacion r.
 -- @return boolean, string|nil
 function actuator.turnRight()
-    return turtleNode().turnRight()
+    local t = turtleNode()
+    return commitTransition(state.y, (state.r + 1) % 4, t.turnRight)
 end
 
---- Gira la turtle 90 grados a la izquierda (no consume combustible).
+--- Gira la turtle 90 grados a la izquierda (no consume combustible). Actualiza la rotacion r.
 -- @return boolean, string|nil
 function actuator.turnLeft()
-    return turtleNode().turnLeft()
+    local t = turtleNode()
+    return commitTransition(state.y, (state.r - 1) % 4, t.turnLeft)
 end
 
 -- Direccion de movimiento -> funcion de la turtle que mueve el nodo un bloque
@@ -650,11 +805,27 @@ local MOVE_FUNCTION_BY_DIRECTION = {
 --- Mueve la turtle un bloque en `direction` (forward, back, up o down). No cava: si el
 -- destino esta ocupado falla y la turtle no se mueve (el que llama decide si reintenta).
 -- Consume 1 de combustible si el servidor lo exige.
+-- Fencing: con un set desplegado no hay movimiento en x ni z (forward/back), y con un
+-- buffer caliente no hay movimiento en y (up/down); en ambos casos devuelve false + el motivo.
 -- @return boolean, string|nil
 function actuator.move(direction)
     local fn = MOVE_FUNCTION_BY_DIRECTION[direction]
     if not fn then return false, "direccion invalida: " .. tostring(direction) end
-    local ok, err = turtleNode()[fn]()
+    local t = turtleNode()
+
+    local ok, err
+    if direction == "up" or direction == "down" then
+        if buffersEngaged() then
+            return false, "movimiento en y prohibido: hay un buffer caliente "
+                .. "(enfrialo antes con agent.access.itemBuffer.cool() o agent.access.fluidBuffer.cool())"
+        end
+        ok, err = commitTransition(state.y + (direction == "up" and 1 or -1), state.r, t[fn])
+    else
+        if state.set then
+            return false, ("movimiento en x/z prohibido: hay un set desplegado (%s)"):format(state.set)
+        end
+        ok, err = t[fn]()
+    end
     if not ok then return false, tostring(err) end
     return true
 end
@@ -824,6 +995,199 @@ function actuator.craft(limit, outputSlot)
     return true
 end
 
+-- ------------------------------------------------------------------ marco de referencia y sets
+
+--- Indica si el lado no tiene herramienta equipada. Con getEquippedLeft / getEquippedRight
+-- (CC:Tweaked reciente) se consulta al mundo; si la API no existe se usa el ledger
+-- `state.bare`, que solo es cierto despues de que el agente haya equipado o desequipado ese
+-- lado (hasta entonces se asume que hay algo equipado).
+-- @return boolean
+local function sideIsBare(side)
+    local t = turtleNode()
+    local getter
+    if side == "left" then
+        getter = t.getEquippedLeft
+    elseif side == "right" then
+        getter = t.getEquippedRight
+    end
+    if getter then
+        local ok, detail = pcall(getter)
+        if ok then return not detail end
+    end
+    return state.bare[side] == true
+end
+
+--- Quita las herramientas de ambos lados y anota cuales eran (para restoreTools). Cada
+-- herramienta quitada queda en una ranura libre del inventario.
+-- @return boolean, string|nil
+local function stowTools()
+    for _, side in ipairs(TOOL_SIDES) do
+        if not sideIsBare(side) then
+            local slot = inventory.findEmptySlot()
+            if not slot then
+                return false, ("no hay ranura libre donde guardar la herramienta de %s"):format(side)
+            end
+            local ok, err = tool.unequipIntoSlot(side, slot)
+            if not ok then
+                return false, ("no se pudo desequipar %s: %s"):format(side, tostring(err))
+            end
+            local removed = inventory.detail(slot)
+            if removed then
+                state.stowed[side] = removed.name
+                persist()
+            end
+        end
+    end
+    return true
+end
+
+--- Vuelve a equipar las herramientas que stowTools quito, cada una en su lado.
+-- @return boolean, string|nil
+local function restoreTools()
+    for _, side in ipairs(TOOL_SIDES) do
+        local name = state.stowed[side]
+        if name then
+            local slot = inventory.findSlot(name)
+            if not slot then
+                return false, ("la herramienta guardada de %s (%s) ya no esta en el inventario")
+                    :format(side, name)
+            end
+            local ok, err = tool.equipFromSlot(side, slot)
+            if not ok then
+                return false, ("no se pudo reequipar %s en %s: %s"):format(name, side, tostring(err))
+            end
+            state.stowed[side] = nil
+            persist()
+        end
+    end
+    return true
+end
+
+--- Ejecuta fn(toolSide) con el pico equipado y deja el lado como estaba: si habia otra
+-- herramienta se vuelve a equipar, y si no, se quita el pico. Si el pico ya estaba equipado
+-- se usa tal cual.
+-- @param fn function  recibe el lado del pico y devuelve ok, error
+-- @return boolean, string|nil  lo que devuelva fn, o false y el motivo si no hay pico
+local function withPickaxe(fn)
+    local config = pitpConfig()
+    local side, pickaxe = config.PICKAXE_SIDE, config.PICKAXE
+    tool.assertValidSide(side, "PICKAXE_SIDE")
+
+    local current = tool.equipped(side)
+    if current and current.name == pickaxe then return fn(side) end
+
+    local slot = inventory.findSlot(pickaxe)
+    if not slot then return false, "falta en el inventario: " .. pickaxe end
+    local equipped, eerr = equip(side, slot)
+    if not equipped then return false, "no se pudo equipar el pico: " .. tostring(eerr) end
+    -- Lo que hubiera equipado en ese lado ha pasado a la ranura que dejo el pico
+    local displaced = inventory.detail(slot)
+
+    local completed, ok, err = pcall(fn, side)
+
+    if displaced then
+        local back = inventory.findSlot(displaced.name)
+        if back then
+            equip(side, back)
+        else
+            print("Aviso: no se encontro " .. displaced.name .. " para reequiparlo")
+        end
+    else
+        local empty = inventory.findEmptySlot()
+        if empty then
+            equip(side, empty)
+        else
+            print("Aviso: inventario lleno, el pico queda equipado")
+        end
+    end
+
+    if not completed then error(ok, 0) end
+    return ok, err
+end
+
+--- Lleva la turtle a la pose (y, r) del marco del set: primero se mueve en y y luego gira.
+-- Respeta el fencing de move (no se mueve en y con un buffer caliente). Pasar nil en un eje
+-- lo deja como esta.
+-- @param y number|nil  altura destino (entero)
+-- @param r number|nil  rotacion destino (0..3)
+-- @return boolean, string|nil
+function actuator.alignTo(y, r)
+    turtleNode()
+    if y ~= nil and (type(y) ~= "number" or y % 1 ~= 0) then error("y debe ser un entero o nil", 2) end
+    if r ~= nil and not isRotation(r) then error("r debe ser 0, 1, 2, 3 o nil", 2) end
+    if state.uncertain then
+        return false, "pose incierta (una orden de movimiento o giro quedo a medias): "
+            .. "usa agent.pose.resync(y, r) cuando sepas donde esta la turtle"
+    end
+
+    if y ~= nil then
+        local direction = y > state.y and "up" or "down"
+        for _ = 1, math.abs(y - state.y) do
+            local ok, err = actuator.move(direction)
+            if not ok then
+                return false, ("no se pudo llegar a y=%d (esta en y=%d): %s"):format(y, state.y, tostring(err))
+            end
+        end
+    end
+
+    if r ~= nil then
+        local delta = (r - state.r) % 4
+        if delta == 3 then
+            local ok, err = actuator.turnLeft()
+            if not ok then return false, "giro: " .. tostring(err) end
+        else
+            for _ = 1, delta do
+                local ok, err = actuator.turnRight()
+                if not ok then return false, "giro: " .. tostring(err) end
+            end
+        end
+    end
+    return true
+end
+
+--- Coloca el minecart contraption `contraption` (con el label `label`) delante de la turtle.
+-- Es lo que inaugura el marco de referencia: la turtle pasa a estar en y=0, r=0 respecto al
+-- set (epoch nuevo) y agent.peripheralSet pasa a ser `label` (el lease).
+-- @param contraption string  item del carro (minecart contraption)
+-- @param label string  label del peripheralset
+-- @return boolean, string|nil
+function actuator.placeSet(contraption, label)
+    turtleNode()
+    if state.set then
+        return false, ("ya hay un set desplegado: %s"):format(state.set)
+    end
+    local ok, err = placeFromInventory("front", contraption, label)
+    if not ok then return false, err end
+    beginEpoch(label)
+    return true
+end
+
+--- Reconciliacion: adopta como set en uso uno que ya estaba desplegado segun otro registro
+-- durable (el de deployer.lua, de antes de que el agente guardara su estado). Se asume que
+-- la turtle sigue en el origen del marco (y=0, r=0). No hace nada si el agente ya conoce
+-- ese set.
+-- @param label string  label del peripheralset
+-- @return boolean
+function actuator.adoptSet(label)
+    turtleNode()
+    if type(label) ~= "string" or label == "" then error("label de set invalido", 2) end
+    if state.set == label then return true end
+    beginEpoch(label)
+    return true
+end
+
+--- Libera el set en uso (el lease termina): agent.peripheralSet pasa a nil, se acaba el
+-- fencing horizontal y la turtle recupera las herramientas que se le quitaron para calentar
+-- el acceso al set. Se llama cuando el set ya no esta en el mundo (o se da por perdido).
+-- @return boolean, string|nil  false y el motivo si no se pudieron reequipar las herramientas
+function actuator.releaseSet()
+    local restored, err = true, nil
+    if turtleApi then restored, err = restoreTools() end
+    state.set = nil
+    persist()
+    return restored, err
+end
+
 -- ------------------------------------------------------------------ minecart packet (PITP)
 --
 -- Ciclo fisico del minecart packet, igual en el storage cluster y en la computadora
@@ -831,17 +1195,13 @@ end
 -- por el agente.
 --
 -- Colocar:
---   dos vueltas a la derecha -> rail -> minecart con display name -> PSI arriba
---   -> dos vueltas a la derecha
+--   acceso al packet caliente (y=0, r=2: de espaldas al set) -> rail -> minecart con display
+--   name -> acceso al buffer de items caliente (PSI encima)
 -- Recoger:
---   dos vueltas a la derecha -> place() con wrench -> equipar pico y digUp()
---   -> dos vueltas a la derecha
-
-local function turnAround()
-    local ok, err = actuator.turnRight()
-    if not ok then return false, err end
-    return actuator.turnRight()
-end
+--   acceso al packet caliente -> place() con wrench -> buffer de items frio (pico + digUp)
+--
+-- La turtle NO vuelve a su orientacion anterior: el acceso al packet no se enfria. El
+-- siguiente acceso que lo necesite (p. ej. access.set.heat()) la gira de nuevo.
 
 --- Indica si el nombre de bloque es un rail (normal, powered, detector o activator).
 -- @param name string|nil
@@ -850,32 +1210,23 @@ local function isRail(name)
     return type(name) == "string" and name:match("rail$") ~= nil
 end
 
---- Recoge solo el cart (usa el wrench) y vuelve a la orientacion original. No toca el
--- bloque de encima; eso lo hace collectMinecartPacket() despues.
+--- Recoge solo el cart (usa el wrench). La turtle ya mira al cart (acceso al packet
+-- caliente). No toca el PSI de encima; eso lo hace el enfriado del buffer de items.
 -- @return boolean, string|nil
 local function pickUpMinecartPacket()
-    local config = require("pitp_config")
-
-    local ok, err = turnAround()
-    if not ok then return false, "giro: " .. tostring(err) end
-
+    local config = pitpConfig()
     local placed, perr = actuator.placeFromInventory(config.WRENCH)
-    if not placed then
-        turnAround()
-        return false, "wrench: " .. tostring(perr)
-    end
+    if not placed then return false, "wrench: " .. tostring(perr) end
     sleep(config.SETTLE_DELAY)
-
-    local back, berr = turnAround()
-    if not back then return false, "giro: " .. tostring(berr) end
     return true
 end
 
---- Coloca un minecart packet en el bloque de enfrente.
+--- Coloca un minecart packet en el bloque del acceso al packet (y=0, r=2) y deja caliente
+-- el acceso al buffer de items (PSI encima). Si hace falta, la turtle se mueve y gira antes.
 -- @param hash string|nil  si se indica, coloca exactamente el cart con ese hash NBT
 -- @return boolean, string|nil
 function actuator.placeMinecartPacket(hash)
-    local config = require("pitp_config")
+    local config = pitpConfig()
 
     local cartSlot = inventory.findPacketSlot(hash)
     if not cartSlot then
@@ -884,6 +1235,10 @@ function actuator.placeMinecartPacket(hash)
         end
         return false, "falta en el inventario: " .. config.CART_DISPLAY_NAME
     end
+
+    -- Primero la pose: lo que hay encima y delante depende de donde este la turtle
+    local ok, err = access.packet.heat()
+    if not ok then return false, "acceso al packet: " .. tostring(err) end
 
     -- El PSI va encima. Se reutiliza el que ya este colocado de un ciclo anterior; si no
     -- hay nada, hace falta en el inventario. Comprobarlo antes de colocar evita dejar el
@@ -896,85 +1251,46 @@ function actuator.placeMinecartPacket(hash)
         return false, "falta en el inventario: " .. config.PORTABLE_STORAGE_INTERFACE
     end
 
-    local ok, err = turnAround()
-    if not ok then return false, "giro: " .. tostring(err) end
-
     -- El rail se queda en el suelo al recoger el cart; en el siguiente pedido se reutiliza.
     local front = sensor.frontBlockName()
     if isRail(front) then
         -- ya hay via, no hace falta colocar otra
     elseif front ~= nil then
-        turnAround()
         return false, "el bloque de delante no esta libre: " .. tostring(front)
     else
         if not inventory.findSlot(config.RAIL) then
-            turnAround()
             return false, "falta en el inventario: " .. config.RAIL
         end
         ok, err = actuator.placeFromInventory(config.RAIL)
-        if not ok then
-            turnAround()
-            return false, "rail: " .. tostring(err)
-        end
+        if not ok then return false, "rail: " .. tostring(err) end
     end
 
     ok, err = actuator.placeFromSlot(cartSlot)
+    if not ok then return false, "minecart: " .. tostring(err) end
+
+    ok, err = access.itemBuffer.heat()
     if not ok then
-        turnAround()
-        return false, "minecart: " .. tostring(err)
+        -- El cart ya esta colocado: recuperarlo para no dejar el puesto ocupado.
+        pickUpMinecartPacket()
+        return false, "buffer de items: " .. tostring(err)
     end
-
-    if up == nil then
-        ok, err = actuator.placeUpFromInventory(config.PORTABLE_STORAGE_INTERFACE)
-        if not ok then
-            -- El cart ya esta colocado: recuperarlo para no dejar el puesto ocupado.
-            turnAround()
-            pickUpMinecartPacket()
-            return false, "portable storage interface: " .. tostring(err)
-        end
-    end
-
-    ok, err = turnAround()
-    if not ok then return false, "giro: " .. tostring(err) end
 
     sleep(config.SETTLE_DELAY)
     return true
 end
 
---- Recoge el minecart packet colocado en el bloque de enfrente y el PSI de encima.
+--- Recoge el minecart packet colocado en el bloque del acceso al packet y enfria el buffer
+-- de items (retira el PSI de encima).
 -- @return boolean, string|nil
 function actuator.collectMinecartPacket()
-    local config = require("pitp_config")
+    local ok, err = access.packet.heat()
+    if not ok then return false, "acceso al packet: " .. tostring(err) end
 
     local picked, perr = pickUpMinecartPacket()
     if not picked then return false, perr end
 
-    local equipped = tool.equipped(config.PICKAXE_SIDE)
-    local equippedByUs = false
-    if not (equipped and equipped.name == config.PICKAXE) then
-        local slot = inventory.findSlot(config.PICKAXE)
-        if not slot then
-            return false, "falta en el inventario: " .. config.PICKAXE
-        end
-        local eok, eerr = tool.equipFromSlot(config.PICKAXE_SIDE, slot)
-        if not eok then
-            return false, "no se pudo equipar el pico: " .. tostring(eerr)
-        end
-        equippedByUs = true
-    end
-
-    local dug, derr = actuator.digUp(config.PICKAXE_SIDE)
-
-    if equippedByUs then
-        local empty = inventory.findEmptySlot()
-        if empty then
-            tool.unequipIntoSlot(config.PICKAXE_SIDE, empty)
-        else
-            print("Aviso: inventario lleno, el pico queda equipado")
-        end
-    end
-
-    if not dug then return false, "digUp: " .. tostring(derr) end
+    local cooled, cerr = access.itemBuffer.cool()
+    if not cooled then return false, tostring(cerr) end
     return true
 end
 
@@ -1072,6 +1388,139 @@ function peripherals.listEndpoints()
     end
     table.sort(endpoints, function(a, b) return a.name < b.name end)
     return endpoints
+end
+
+-- ------------------------------------------------------------------ accesos (gateways)
+--
+-- Ver la descripcion de agent.access al principio del archivo. `hot` y `cold` se calculan
+-- en cada lectura a partir de la pose (que lleva el agente) y de lo que se observa en el
+-- mundo; con la pose incierta ningun acceso esta caliente.
+
+--- Crea una pasarela con las propiedades de solo lectura hot / cold y las operaciones que
+-- tenga (heat, cool; una pasarela sin cool no se puede enfriar a proposito).
+-- @param spec table  { isHot = function() -> boolean, heat = function|nil, cool = function|nil }
+local function gateway(spec)
+    return setmetatable({ heat = spec.heat, cool = spec.cool }, {
+        __index = function(_, key)
+            if key == "hot" then return spec.isHot() end
+            if key == "cold" then return not spec.isHot() end
+        end,
+        __newindex = function()
+            error("la temperatura de un acceso es de solo lectura: usa heat() o cool()", 2)
+        end,
+    })
+end
+
+--- La pose es y (y r, si se indica) y es fiable.
+local function poseIs(y, r)
+    return not state.uncertain and state.y == y and (r == nil or state.r == r)
+end
+
+--- Lleva la turtle a la altura `y` y deja un bloque `blockName` encima (lo reutiliza si ya
+-- esta). No se mueve en y si hay otro buffer caliente: eso lo decide el fencing de move.
+local function heatBuffer(y, blockName, label)
+    local aligned, err = actuator.alignTo(y, nil)
+    if not aligned then return false, err end
+
+    local up = sensor.upBlockName()
+    if up == blockName then return true end
+    if up ~= nil then
+        return false, ("el bloque de encima no esta libre: %s"):format(up)
+    end
+
+    local placed, perr = actuator.placeUpFromInventory(blockName)
+    if not placed then return false, ("%s: %s"):format(label, tostring(perr)) end
+    sleep(pitpConfig().SETTLE_DELAY)
+    return true
+end
+
+--- Retira con el pico (digUp) el bloque `blockName` de encima. Si no hay nada encima el
+-- buffer ya esta frio; si hay otra cosa no se toca.
+local function coolBuffer(blockName, label)
+    local up = sensor.upBlockName()
+    if up == nil then return true end
+    if up ~= blockName then
+        return false, ("encima hay %s, no un %s"):format(up, label)
+    end
+
+    local dug, err = withPickaxe(function(toolSide)
+        local ok, derr = actuator.digUp(toolSide)
+        if not ok then return false, "digUp: " .. tostring(derr) end
+        return true
+    end)
+    if not dug then return false, err end
+    return true
+end
+
+-- Acceso al set: la turtle esta en y=0, r=0 (de cara al set) y sin herramientas en los
+-- lados, que taparian los perifericos del set. heat() se alinea y guarda las herramientas;
+-- cool() las reequipa (si la turtle no tenia herramientas no hay nada que reequipar y el
+-- acceso solo se enfria moviendo la turtle).
+access.set = gateway({
+    isHot = function()
+        return turtleApi ~= nil and state.set ~= nil and poseIs(0, 0)
+            and sideIsBare("left") and sideIsBare("right")
+    end,
+    heat = function()
+        if not state.set then return false, "no hay ningun set desplegado" end
+        local aligned, err = actuator.alignTo(0, 0)
+        if not aligned then return false, err end
+        return stowTools()
+    end,
+    cool = function()
+        return restoreTools()
+    end,
+})
+
+-- Acceso al minecart packet: la turtle esta en y=0, r=2 (de espaldas al set). Solo se
+-- calienta: se enfria al usar otro acceso que la mueva o la gire.
+access.packet = gateway({
+    isHot = function()
+        return turtleApi ~= nil and poseIs(0, 2)
+    end,
+    heat = function()
+        return actuator.alignTo(0, 2)
+    end,
+})
+
+-- Acceso al buffer de items: y=0 y un portable storage interface encima. Habilita
+-- inventory.pushToBuffer / pullFromBuffer.
+access.itemBuffer = gateway({
+    isHot = function()
+        return turtleApi ~= nil and poseIs(0)
+            and sensor.upBlockName() == pitpConfig().PORTABLE_STORAGE_INTERFACE
+    end,
+    heat = function()
+        return heatBuffer(0, pitpConfig().PORTABLE_STORAGE_INTERFACE, "portable storage interface")
+    end,
+    cool = function()
+        return coolBuffer(pitpConfig().PORTABLE_STORAGE_INTERFACE, "portable storage interface")
+    end,
+})
+
+-- Acceso al buffer de fluidos: y=1 y un portable fluid interface encima.
+access.fluidBuffer = gateway({
+    isHot = function()
+        return turtleApi ~= nil and poseIs(1)
+            and sensor.upBlockName() == pitpConfig().PORTABLE_FLUID_INTERFACE
+    end,
+    heat = function()
+        return heatBuffer(1, pitpConfig().PORTABLE_FLUID_INTERFACE, "portable fluid interface")
+    end,
+    cool = function()
+        return coolBuffer(pitpConfig().PORTABLE_FLUID_INTERFACE, "portable fluid interface")
+    end,
+})
+
+-- Fencing vertical de move: un buffer caliente impide moverse en y. Con la pose incierta no
+-- se sabe si algun acceso esta caliente, asi que se decide por lo que hay encima.
+buffersEngaged = function()
+    if state.uncertain then
+        local config = pitpConfig()
+        local up = sensor.upBlockName()
+        return up == config.PORTABLE_STORAGE_INTERFACE or up == config.PORTABLE_FLUID_INTERFACE
+    end
+    return access.itemBuffer.hot or access.fluidBuffer.hot
 end
 
 return agent
