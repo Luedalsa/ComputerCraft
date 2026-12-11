@@ -137,6 +137,11 @@ local crafting = {
         [4] = { "minecraft:dark_oak_log", "minecraft:dark_oak_wood", "minecraft:stripped_dark_oak_log", "minecraft:stripped_dark_oak_wood", "minecraft:oak_log", "minecraft:oak_wood", "minecraft:stripped_oak_log", "minecraft:stripped_oak_wood", "minecraft:acacia_log", "minecraft:acacia_wood", "minecraft:stripped_acacia_log", "minecraft:stripped_acacia_wood", "minecraft:birch_log", "minecraft:birch_wood", "minecraft:stripped_birch_log", "minecraft:stripped_birch_wood", "minecraft:jungle_log", "minecraft:jungle_wood", "minecraft:stripped_jungle_log", "minecraft:stripped_jungle_wood", "minecraft:spruce_log", "minecraft:spruce_wood", "minecraft:stripped_spruce_log", "minecraft:stripped_spruce_wood", "minecraft:mangrove_log", "minecraft:mangrove_wood", "minecraft:stripped_mangrove_log", "minecraft:stripped_mangrove_wood", "minecraft:cherry_log", "minecraft:cherry_wood", "minecraft:stripped_cherry_log", "minecraft:stripped_cherry_wood", "minecraft:pale_oak_log", "minecraft:pale_oak_wood", "minecraft:stripped_pale_oak_log", "minecraft:stripped_pale_oak_wood", "minecraft:poplar_log", "minecraft:poplar_wood", "minecraft:stripped_poplar_log", "minecraft:stripped_poplar_wood", "aether:skyroot_log", "aether:skyroot_wood", "aether:stripped_skyroot_log", "aether:stripped_skyroot_wood", "aether:golden_oak_log", "aether:golden_oak_wood", "ars_elemental:yellow_archwood_log", "ars_elemental:yellow_archwood", "ars_elemental:stripped_yellow_archwood", "ars_elemental:stripped_yellow_archwood_log", "ars_nouveau:red_archwood_log", "ars_nouveau:blue_archwood_log", "ars_nouveau:purple_archwood_log", "ars_nouveau:green_archwood_log", "ars_nouveau:red_archwood_wood", "ars_nouveau:blue_archwood_wood", "ars_nouveau:green_archwood_wood", "ars_nouveau:purple_archwood_wood", "ars_nouveau:stripped_blue_archwood_log", "ars_nouveau:stripped_blue_archwood_wood", "ars_nouveau:stripped_green_archwood_log", "ars_nouveau:stripped_green_archwood_wood", "ars_nouveau:stripped_red_archwood_log", "ars_nouveau:stripped_red_archwood_wood", "ars_nouveau:stripped_purple_archwood_log", "ars_nouveau:stripped_purple_archwood_wood", "minecraft:crimson_stem", "minecraft:stripped_crimson_stem", "minecraft:crimson_hyphae", "minecraft:stripped_crimson_hyphae", "minecraft:warped_stem", "minecraft:stripped_warped_stem", "minecraft:warped_hyphae", "minecraft:stripped_warped_hyphae" },
         [6] = { "minecraft:dark_oak_log", "minecraft:dark_oak_wood", "minecraft:stripped_dark_oak_log", "minecraft:stripped_dark_oak_wood", "minecraft:oak_log", "minecraft:oak_wood", "minecraft:stripped_oak_log", "minecraft:stripped_oak_wood", "minecraft:acacia_log", "minecraft:acacia_wood", "minecraft:stripped_acacia_log", "minecraft:stripped_acacia_wood", "minecraft:birch_log", "minecraft:birch_wood", "minecraft:stripped_birch_log", "minecraft:stripped_birch_wood", "minecraft:jungle_log", "minecraft:jungle_wood", "minecraft:stripped_jungle_log", "minecraft:stripped_jungle_wood", "minecraft:spruce_log", "minecraft:spruce_wood", "minecraft:stripped_spruce_log", "minecraft:stripped_spruce_wood", "minecraft:mangrove_log", "minecraft:mangrove_wood", "minecraft:stripped_mangrove_log", "minecraft:stripped_mangrove_wood", "minecraft:cherry_log", "minecraft:cherry_wood", "minecraft:stripped_cherry_log", "minecraft:stripped_cherry_wood", "minecraft:pale_oak_log", "minecraft:pale_oak_wood", "minecraft:stripped_pale_oak_log", "minecraft:stripped_pale_oak_wood", "minecraft:poplar_log", "minecraft:poplar_wood", "minecraft:stripped_poplar_log", "minecraft:stripped_poplar_wood", "aether:skyroot_log", "aether:skyroot_wood", "aether:stripped_skyroot_log", "aether:stripped_skyroot_wood", "aether:golden_oak_log", "aether:golden_oak_wood", "ars_elemental:yellow_archwood_log", "ars_elemental:yellow_archwood", "ars_elemental:stripped_yellow_archwood", "ars_elemental:stripped_yellow_archwood_log", "ars_nouveau:red_archwood_log", "ars_nouveau:blue_archwood_log", "ars_nouveau:purple_archwood_log", "ars_nouveau:green_archwood_log", "ars_nouveau:red_archwood_wood", "ars_nouveau:blue_archwood_wood", "ars_nouveau:green_archwood_wood", "ars_nouveau:purple_archwood_wood", "ars_nouveau:stripped_blue_archwood_log", "ars_nouveau:stripped_blue_archwood_wood", "ars_nouveau:stripped_green_archwood_log", "ars_nouveau:stripped_green_archwood_wood", "ars_nouveau:stripped_red_archwood_log", "ars_nouveau:stripped_red_archwood_wood", "ars_nouveau:stripped_purple_archwood_log", "ars_nouveau:stripped_purple_archwood_wood", "minecraft:crimson_stem", "minecraft:stripped_crimson_stem", "minecraft:crimson_hyphae", "minecraft:stripped_crimson_hyphae", "minecraft:warped_stem", "minecraft:stripped_warped_stem", "minecraft:warped_hyphae", "minecraft:stripped_warped_hyphae" },
     },
+    ["create:chute"] = { -- create:crafting/kinetics/chute; #c:plates/iron -> create:iron_sheet; #c:ingots/iron -> minecraft:iron_ingot; #c:plates/iron -> create:iron_sheet
+        [2] = "create:iron_sheet",
+        [5] = "minecraft:iron_ingot",
+        [8] = "create:iron_sheet",
+    },
     ["create:deployer"] = { -- create:crafting/kinetics/deployer
         [2] = "create:electron_tube",
         [5] = "create:andesite_casing",
@@ -145,6 +150,10 @@ local crafting = {
     ["create:depot"] = { -- create:crafting/kinetics/depot
         [1] = "create:andesite_alloy",
         [2] = "create:andesite_casing",
+    },
+    ["create:electron_tube"] = { -- create:crafting/materials/electron_tube; #c:plates/iron -> create:iron_sheet
+        [2] = "create:polished_rose_quartz",
+        [5] = "create:iron_sheet",
     },
     ["create:fluid_pipe"] = { -- create:crafting/kinetics/fluid_pipe; #c:plates/copper -> create:copper_sheet; #c:ingots/copper -> minecraft:copper_ingot; #c:plates/copper -> create:copper_sheet
         [4] = "create:copper_sheet",
@@ -169,6 +178,21 @@ local crafting = {
     ["create:portable_storage_interface"] = { -- create:crafting/kinetics/portable_storage_interface
         [1] = "create:andesite_casing",
         [2] = "create:chute",
+    },
+    ["create:rose_quartz"] = { -- create:crafting/materials/rose_quartz; #c:gems/quartz -> minecraft:quartz; #c:dusts/redstone -> minecraft:redstone; #c:dusts/redstone -> minecraft:redstone; #c:dusts/redstone -> minecraft:redstone; #c:dusts/redstone -> minecraft:redstone; #c:dusts/redstone -> minecraft:redstone; #c:dusts/redstone -> minecraft:redstone; #c:dusts/redstone -> minecraft:redstone; #c:dusts/redstone -> minecraft:redstone
+        [1] = "minecraft:quartz",
+        [2] = "minecraft:redstone",
+        [3] = "minecraft:redstone",
+        [4] = "minecraft:redstone",
+        [5] = "minecraft:redstone",
+        [6] = "minecraft:redstone",
+        [7] = "minecraft:redstone",
+        [8] = "minecraft:redstone",
+        [9] = "minecraft:redstone",
+    },
+    ["create:stock_link"] = { -- create:crafting/logistics/stock_link
+        [2] = "create:transmitter",
+        [5] = "create:item_vault",
     },
     ["create:stockpile_switch"] = { -- create:crafting/logistics/stockpile_switch
         [2] = "create:electron_tube",
