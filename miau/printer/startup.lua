@@ -39,7 +39,7 @@ agent.actuator.placeFromInventory("minecraft:rail")
 os.sleep(1) -- FIXME temp fix
 agent.actuator.placeFromInventory("create:cart_assembler")
 os.sleep(1) -- FIXME temp fix
-agent.actuator.placeFromInventory("create:minecart")
+agent.actuator.placeFromInventory("minecraft:minecart")
 os.sleep(1) -- FIXME temp fix
 agent.actuator.digFront("right")
 os.sleep(1) -- FIXME temp fix
