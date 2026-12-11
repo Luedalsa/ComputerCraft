@@ -1,7 +1,7 @@
 ---
 --- Created by luedalsa
 --- DateTime: 12/10/26 4:28 PM
----
+--- Imprime un miau.packet.minecart
 
 print("I'm a printer!")
 
@@ -21,6 +21,8 @@ os.sleep(1) -- FIXME temp fix
 agent.inventory.pushToBuffer(agent.inventory.findSlot("create:linear_chassis"))
 agent.inventory.pushToBuffer(agent.inventory.findSlot("minecraft:barrel"))
 agent.inventory.pushToBuffer(agent.inventory.findSlot("create:portable_storage_interface"))
+agent.inventory.pushToBuffer(agent.inventory.findSlot("create:portable_fluid_interface"))
+agent.inventory.pushToBuffer(agent.inventory.findSlot("create:fluid_tank"))
 
 agent.actuator.digUp("right")
 
