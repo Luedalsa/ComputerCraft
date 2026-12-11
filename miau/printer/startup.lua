@@ -22,13 +22,17 @@ os.sleep(1) -- FIXME temp fix
 
 redstone.setOutput("front", false)
 os.sleep(1) -- FIXME temp fix
+-- Esta es la parte donde los deployers se ensamblan y colocan los bloques del pattern schematic para construir el periférico a partir del plano
 redstone.setOutput("front", true)
 os.sleep(1) -- FIXME temp fix
 agent.actuator.digFront("right")
 os.sleep(1) -- FIXME temp fix
 agent.actuator.placeFromInventory("create:wrench")
 os.sleep(1) -- FIXME temp fix
-agent.actuator.placeFromInventory("minecraft:minecart")
+agent.actuator.placeFromInventory("minecraft:rail")
+os.sleep(1) -- FIXME temp fix
+agent.actuator.placeFromInventory("create:cart_assembler")
+os.sleep(1) -- FIXME temp fix
+agent.actuator.placeFromInventory("create:minecart")
 os.sleep(1) -- FIXME temp fix
 agent.actuator.placeFromInventory("create:wrench")
-os.sleep(1) -- FIXME temp fix
