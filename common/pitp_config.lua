@@ -31,7 +31,7 @@ return {
     -- Slot del inventario del jugador donde el inventory manager deja el minecart.
     -- Es la numeracion de Advanced Peripherals 0.8 (claves de list() / toSlot / fromSlot),
     -- que empieza en 1. Si dudas de la numeracion, usa `pitpctl inspect` con un cart puesto.
-    PACKET_SLOT = 18,
+    PACKET_SLOT = 36,
 
     -- El "paquete" ahora es un minecart con nombre visible (display name) concreto.
     -- El nombre de registro puede variar (minecart normal, minecart contraption de

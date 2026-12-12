@@ -11,7 +11,7 @@
     {"path":"common/nbt.lua","size":6220,"sha":"2ddc16fe84b19de0f79c40dc902ced78e68ca69a"},
     {"path":"common/odometry.lua","size":5755,"sha":"7ae9df0faa8bd977657f6ed823fbc94fa596297e"},
     {"path":"common/pitp.lua","size":15779,"sha":"715ebc7d40d99b55f13e40b09a13ea6ac66c7f93"},
-    {"path":"common/pitp_config.lua","size":5031,"sha":"1fdf064c2e7053450139aa3d5e4b35f9ec27e3f6"},
+    {"path":"common/pitp_config.lua","size":5031,"sha":"04b838b7e191f8a5255c9d3ff31412c05b8017fc"},
     {"path":"common/pitp_protocol.lua","size":7916,"sha":"ef95543f87b4fb372ccfa4b2de7b18ceec45be66"},
     {"path":"common/pitpctl.lua","size":4515,"sha":"3a439b9d8dcda184389301a59110a24bc41c67f5"},
     {"path":"common/printer.lua","size":13077,"sha":"6bdc1323281ea213bd5e914eff941d756e58b05b"},
