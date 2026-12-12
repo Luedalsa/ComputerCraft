@@ -153,6 +153,10 @@ local crafting = {
         [5] = "minecraft:iron_ingot",
         [8] = "create:iron_sheet",
     },
+    ["create:cogwheel"] = { -- create:crafting/kinetics/cogwheel; #minecraft:planks -> ars_nouveau:archwood_planks > minecraft:oak_planks
+        [1] = "create:shaft",
+        [2] = { "ars_nouveau:archwood_planks", "minecraft:oak_planks" },
+    },
     ["create:deployer"] = { -- create:crafting/kinetics/deployer
         [2] = "create:electron_tube",
         [5] = "create:andesite_casing",
@@ -170,6 +174,11 @@ local crafting = {
         [4] = "create:copper_sheet",
         [5] = "minecraft:copper_ingot",
         [6] = "create:copper_sheet",
+    },
+    ["create:large_cogwheel"] = { -- create:crafting/kinetics/large_cogwheel; #minecraft:planks -> ars_nouveau:archwood_planks > minecraft:oak_planks; #minecraft:planks -> ars_nouveau:archwood_planks > minecraft:oak_planks
+        [1] = "create:shaft",
+        [2] = { "ars_nouveau:archwood_planks", "minecraft:oak_planks" },
+        [3] = { "ars_nouveau:archwood_planks", "minecraft:oak_planks" },
     },
     ["create:linear_chassis"] = { -- create:crafting/kinetics/linear_chassis; #minecraft:logs -> minecraft:dark_oak_log > minecraft:dark_oak_wood > minecraft:stripped_dark_oak_log (+71); #minecraft:logs -> minecraft:dark_oak_log > minecraft:dark_oak_wood > minecraft:stripped_dark_oak_log (+71); #minecraft:logs -> minecraft:dark_oak_log > minecraft:dark_oak_wood > minecraft:stripped_dark_oak_log (+71)
         [2] = "create:andesite_alloy",

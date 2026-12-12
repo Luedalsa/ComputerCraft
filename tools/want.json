@@ -62,6 +62,8 @@
     "create:cart_assembler": { "stock": 1, "via": "crafting" },
     "create:wrench": { "stock": 1, "via": "crafting" },
     "create:chute": { "stock": 32, "via": "crafting" },
+    "create:cogwheel": { "stock": 128, "via": "crafting" },
+    "create:large_cogwheel": { "stock": 128, "via": "crafting" },
     "create:rose_quartz": { "stock": 8, "via": "crafting" },
     "create:electron_tube": { "stock": 8, "via": "crafting" },
     "create:linear_chassis": { "stock": 32, "via": "crafting" },

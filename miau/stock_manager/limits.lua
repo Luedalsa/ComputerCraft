@@ -47,6 +47,8 @@ return {
     ["create:cart_assembler"]                    = { min = 1, target = 1, output = 1 },
     ["create:wrench"]                            = { min = 1, target = 1, output = 1 },
     ["create:chute"]                             = { min = 32, target = 32, output = 4 },
+    ["create:cogwheel"]                          = { min = 128, target = 128, output = 1 },
+    ["create:large_cogwheel"]                    = { min = 128, target = 128, output = 1 },
     ["create:rose_quartz"]                       = { min = 8, target = 8, output = 1 },
     ["create:electron_tube"]                     = { min = 8, target = 8, output = 1 },
     ["create:linear_chassis"]                    = { min = 32, target = 32, output = 3 },
