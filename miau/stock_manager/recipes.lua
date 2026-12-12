@@ -86,6 +86,17 @@ local crafting = {
     ["computercraft:wired_modem_full"] = { -- computercraft:wired_modem_full_from
         [1] = "computercraft:wired_modem",
     },
+    ["computercraft:wireless_modem_advanced"] = { -- computercraft:wireless_modem_advanced; #c:ingots/gold -> minecraft:gold_ingot; #c:ingots/gold -> minecraft:gold_ingot; #c:ingots/gold -> minecraft:gold_ingot; #c:ingots/gold -> minecraft:gold_ingot; #c:ingots/gold -> minecraft:gold_ingot; #c:ingots/gold -> minecraft:gold_ingot; #c:ingots/gold -> minecraft:gold_ingot; #c:ingots/gold -> minecraft:gold_ingot
+        [1] = "minecraft:gold_ingot",
+        [2] = "minecraft:gold_ingot",
+        [3] = "minecraft:gold_ingot",
+        [4] = "minecraft:gold_ingot",
+        [5] = "minecraft:ender_eye",
+        [6] = "minecraft:gold_ingot",
+        [7] = "minecraft:gold_ingot",
+        [8] = "minecraft:gold_ingot",
+        [9] = "minecraft:gold_ingot",
+    },
     ["create_iron_vaults:iron_vault_upgrade"] = { -- create_iron_vaults:iron_vault_upgrade_direct
         [1] = "minecraft:iron_ingot",
         [2] = "minecraft:iron_block",

@@ -87,6 +87,7 @@ return {
     ["mekanismgenerators:solar_panel"]           = { min = 3, target = 3, output = 1 },
     ["mekanismgenerators:solar_generator"]       = { min = 1, target = 1, output = 1 },
     ["computercraft:wired_modem"]                = { min = 16, target = 16, output = 1 },
+    ["computercraft:wireless_modem_advanced"]    = { min = 4, target = 4, output = 1 },
     ["computercraft:wired_modem_full"]           = { min = 16, target = 16, output = 1 },
     ["computercraft:turtle_advanced"]            = { min = 1, target = 1, output = 1 },
     ["computercraft:monitor_advanced"]           = { min = 1, target = 1, output = 1 },
