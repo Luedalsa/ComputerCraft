@@ -12,7 +12,7 @@
     {"path":"common/nbt.lua","size":6220,"sha":"2ddc16fe84b19de0f79c40dc902ced78e68ca69a"},
     {"path":"common/odometry.lua","size":5755,"sha":"7ae9df0faa8bd977657f6ed823fbc94fa596297e"},
     {"path":"common/pitp.lua","size":19661,"sha":"4dd22341d302b6179d97462687d65f2fba1eba64"},
-    {"path":"common/pitp_config.lua","size":4579,"sha":"d47a17377752e78791c90c85df40e34a1b0a1710"},
+    {"path":"common/pitp_config.lua","size":4761,"sha":"055f6317418c3a663aae587095d5e8a3dbc301c1"},
     {"path":"common/pitp_protocol.lua","size":4031,"sha":"4318232831af345ed458a673a2fd1536bef4670b"},
     {"path":"common/pitpctl.lua","size":5343,"sha":"933e2c6be3a771055baf49fac3d4bbf218be4814"},
     {"path":"common/printer.lua","size":13077,"sha":"6bdc1323281ea213bd5e914eff941d756e58b05b"},
@@ -41,8 +41,8 @@
     {"path":"miau/stock_manager/registry.lua","size":3031,"sha":"254dd6611655d51cdca0947b1ed99fca3d9d153c"},
     {"path":"miau/stock_manager/stacksizes.lua","size":480,"sha":"67cc7990635b2392fcb383c680364dd0ba8111dd"},
     {"path":"miau/stock_manager/startup.lua","size":10212,"sha":"3f628f33b17acf97d1f13232319b248d00ed610e"},
-    {"path":"miau/storage_cluster/cluster.lua","size":15631,"sha":"708242550e4fc2496176b9f1d1add4afb1ba8d65"},
-    {"path":"miau/storage_cluster/config.lua","size":829,"sha":"a3569fca264c20f88f4c0283858b2b3c6d1d71ed"},
+    {"path":"miau/storage_cluster/cluster.lua","size":18962,"sha":"c40d931c44d2d946ea88ca245704eebeaf7085fb"},
+    {"path":"miau/storage_cluster/config.lua","size":870,"sha":"c9b579c2893161e57876078a5d86102eb419fa65"},
     {"path":"miau/storage_cluster/job_script.lua","size":6936,"sha":"6df22be1990aa025a787d3730a466ea050779393"},
     {"path":"miau/storage_cluster/stock_plan.lua","size":3797,"sha":"d52db66ee1803863fe50784dcc4798b86d496132"}
   ]

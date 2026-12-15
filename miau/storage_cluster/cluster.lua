@@ -60,6 +60,22 @@ local function waitPeripheral(types, name, label)
     return nil, nil, "no se encontro el periferico " .. label
 end
 
+--- Cambia del buffer de items (PSI) al de fluidos (PFI): enfria el PSI, calienta el PFI
+-- (moviendo la turtle a y=1) y espera a que el periferico del PFI este disponible.
+-- @return table|nil, string|nil, string|nil  endpoint, nombre fisico y error
+local function heatFluidBuffer()
+    local cooled, cerr = agent.access.itemBuffer.cool()
+    if not cooled then
+        return nil, nil, "no se pudo enfriar el buffer de items: " .. tostring(cerr)
+    end
+    local heated, herr = agent.access.fluidBuffer.heat()
+    if not heated then
+        return nil, nil, "no se pudo calentar el buffer de fluidos: " .. tostring(herr)
+    end
+    return waitPeripheral(pitpConfig.PERIPHERAL_TYPES.portable_fluid_interface,
+        config.PORTABLE_FLUID_INTERFACE_NAME, "portable fluid interface")
+end
+
 -- ------------------------------------------------------------------ stock
 
 local function itemStock(vault)
@@ -160,20 +176,20 @@ local function moveItems(vault, psiName, entries)
     return true
 end
 
---- Mueve los fluidos pedidos del fluid tank al portable storage interface.
+--- Mueve los fluidos pedidos del fluid tank al portable fluid interface.
 -- @return boolean, string|nil
-local function moveFluids(tank, psiName, entries)
+local function moveFluids(tank, pfiName, entries)
     for name, total in pairs(totalsOf(entries, "fluid")) do
         local remaining = total
         local deadline = now() + pitpConfig.TRANSFER_STALL_TIMEOUT
         while remaining > 0 do
-            local ok, moved = pcall(tank.pushFluid, psiName, remaining, name)
+            local ok, moved = pcall(tank.pushFluid, pfiName, remaining, name)
             if not ok then return false, "pushFluid: " .. tostring(moved) end
             moved = tonumber(moved) or 0
             remaining = remaining - moved
             if moved == 0 then
                 if now() >= deadline then
-                    return false, ("el portable storage interface no acepta mas %s (quedan %d)")
+                    return false, ("el portable fluid interface no acepta mas %s (quedan %d)")
                         :format(name, remaining)
                 end
                 sleep(pitpConfig.POLL_INTERVAL)
@@ -206,9 +222,16 @@ local function moveEnergy(vault, psiName, entries)
     return true
 end
 
---- Transfiere todo `entries` del almacenamiento al portable storage interface.
+--- Transfiere todo `entries` del almacenamiento al minecart: items/energia por el PSI y
+-- fluidos por el PFI (enfriando el buffer de items y calentando el de fluidos).
 -- @return boolean, string|nil
 local function transferOut(psiName, entries)
+    local fluidTank
+    if manifest.has(entries, "fluid") then
+        fluidTank = M.tank()
+        if not fluidTank then return false, "este cluster no tiene fluid tank" end
+    end
+
     if manifest.has(entries, "item") or manifest.has(entries, "energy") then
         local vault = M.vault()
         if not vault then return false, "este cluster no tiene iron vault" end
@@ -217,10 +240,11 @@ local function transferOut(psiName, entries)
         ok, err = moveEnergy(vault, psiName, entries)
         if not ok then return false, err end
     end
-    if manifest.has(entries, "fluid") then
-        local tank = M.tank()
-        if not tank then return false, "este cluster no tiene fluid tank" end
-        local ok, err = moveFluids(tank, psiName, entries)
+
+    if fluidTank then
+        local pfi, pfiName, perr = heatFluidBuffer()
+        if not pfi then return false, perr end
+        local ok, err = moveFluids(fluidTank, pfiName, entries)
         if not ok then return false, err end
     end
     return true
@@ -228,69 +252,118 @@ end
 
 -- ------------------------------------------------------------------ cart -> almacen
 
---- Lo que queda en el portable storage interface, como manifiesto (nil si esta vacio).
-local function leftoverOf(psi)
+--- Items que quedan en el portable storage interface, como lista de manifiesto.
+local function itemLeftoversOf(psi)
     local entries = {}
     for _, item in pairs(psi.list()) do
         entries[#entries + 1] = { kind = "item", name = item.name, count = item.count }
     end
-    if type(psi.tanks) == "function" then
-        for _, entry in pairs(psi.tanks()) do
-            if entry.name and (entry.amount or 0) > 0 then
-                entries[#entries + 1] = { kind = "fluid", name = entry.name, count = entry.amount }
-            end
-        end
-    end
-    if #entries == 0 then return nil end
-    return (manifest.normalize(entries))
+    return entries
 end
 
---- Vacia el portable storage interface en el almacenamiento de este cluster: items al vault,
--- fluidos al fluid tank. Lo que no cabe (o no se puede guardar aqui) queda en el cart. Un
--- estancamiento (nada se mueve durante TRANSFER_STALL_TIMEOUT) corta el intento sin error.
--- @param expected table|nil  manifiesto de lo que debe haber; si nunca aparece, error
--- @return table|nil  manifiesto de lo que sobro
-local function drainInto(psi, psiName, expected)
-    local vault, tank = M.vault(), M.tank()
-    local expectItems = vault ~= nil and manifest.has(expected, "item")
-    local expectFluids = tank ~= nil and manifest.has(expected, "fluid") and type(psi.tanks) == "function"
-    local seenItems, seenFluids = false, false
+--- Fluidos que quedan en el portable fluid interface, como lista de manifiesto.
+local function fluidLeftoversOf(pfi)
+    local entries = {}
+    for _, entry in pairs(pfi.tanks()) do
+        if entry.name and (entry.amount or 0) > 0 then
+            entries[#entries + 1] = { kind = "fluid", name = entry.name, count = entry.amount }
+        end
+    end
+    return entries
+end
 
+--- Vacia los items del PSI en el vault. Lo que no cabe queda en el cart. Un estancamiento
+-- (nada se mueve durante TRANSFER_STALL_TIMEOUT) corta el intento sin error.
+-- @return table  lista de items sobrantes
+local function drainItems(psi, psiName, expected)
+    local vault = M.vault()
+    if not vault then return itemLeftoversOf(psi) end
+
+    local expectItems = manifest.has(expected, "item")
+    local seen = false
     local deadline = now() + pitpConfig.TRANSFER_STALL_TIMEOUT
+
     while true do
         local pending, progressed = false, false
-
-        if vault then
-            for slot in pairs(psi.list()) do
-                seenItems, pending = true, true
-                local ok, moved = pcall(vault.pullItems, psiName, slot)
-                if ok and (tonumber(moved) or 0) > 0 then progressed = true end
-            end
-        end
-        if tank and type(psi.tanks) == "function" then
-            for _, entry in pairs(psi.tanks()) do
-                if entry.name and (entry.amount or 0) > 0 then
-                    seenFluids, pending = true, true
-                    local ok, moved = pcall(tank.pullFluid, psiName, entry.amount, entry.name)
-                    if ok and (tonumber(moved) or 0) > 0 then progressed = true end
-                end
-            end
+        for slot in pairs(psi.list()) do
+            seen, pending = true, true
+            local ok, moved = pcall(vault.pullItems, psiName, slot)
+            if ok and (tonumber(moved) or 0) > 0 then progressed = true end
         end
 
         if progressed then deadline = now() + pitpConfig.TRANSFER_STALL_TIMEOUT end
-
         -- Una lista vacia solo cuenta despues de haber visto lo esperado.
-        local waiting = (expectItems and not seenItems) or (expectFluids and not seenFluids)
+        local waiting = expectItems and not seen
         if not pending and not waiting then break end
         if now() >= deadline then
-            if waiting and not pending then
-                error(expectItems and not seenItems and "el minecart no tiene items" or "el minecart no tiene fluidos", 0)
-            end
+            if waiting and not pending then error("el minecart no tiene items", 0) end
             break
         end
         sleep(pitpConfig.POLL_INTERVAL)
     end
-    return leftoverOf(psi)
+    return itemLeftoversOf(psi)
+end
+
+--- Vacia los fluidos del PFI en el fluid tank. Lo que no cabe queda en el cart. Un
+-- estancamiento (nada se mueve durante TRANSFER_STALL_TIMEOUT) corta el intento sin error.
+-- @return table  lista de fluidos sobrantes
+local function drainFluids(pfi, pfiName, expected)
+    local tank = M.tank()
+    if not tank then return fluidLeftoversOf(pfi) end
+
+    local expectFluids = manifest.has(expected, "fluid")
+    local seen = false
+    local deadline = now() + pitpConfig.TRANSFER_STALL_TIMEOUT
+
+    while true do
+        local pending, progressed = false, false
+        for _, entry in pairs(pfi.tanks()) do
+            if entry.name and (entry.amount or 0) > 0 then
+                seen, pending = true, true
+                local ok, moved = pcall(tank.pullFluid, pfiName, entry.amount, entry.name)
+                if not ok then error("pullFluid: " .. tostring(moved), 0) end
+                if (tonumber(moved) or 0) > 0 then progressed = true end
+            end
+        end
+
+        if progressed then deadline = now() + pitpConfig.TRANSFER_STALL_TIMEOUT end
+        -- Una lista vacia solo cuenta despues de haber visto lo esperado.
+        local waiting = expectFluids and not seen
+        if not pending and not waiting then break end
+        if now() >= deadline then
+            if waiting and not pending then error("el minecart no tiene fluidos", 0) end
+            break
+        end
+        sleep(pitpConfig.POLL_INTERVAL)
+    end
+    return fluidLeftoversOf(pfi)
+end
+
+--- Vacia el minecart en el almacenamiento de este cluster: primero los items del PSI al vault
+-- y despues los fluidos del PFI al fluid tank (cambiando de buffer: enfria items y calienta
+-- fluidos). Lo que no cabe (o no se puede guardar aqui) queda en el cart. Un estancamiento
+-- (nada se mueve durante TRANSFER_STALL_TIMEOUT) corta el intento sin error.
+-- @param expected table|nil  manifiesto de lo que debe haber; si nunca aparece, error
+-- @return table|nil  manifiesto de lo que sobro
+local function drainInto(psi, psiName, expected)
+    local items = drainItems(psi, psiName, expected)
+
+    -- Con expected nil (rollback) no se sabe que lleva el cart: si este cluster tiene
+    -- tanque hay que inspeccionar tambien el lado de fluidos.
+    local fluidPhase = manifest.has(expected, "fluid")
+        or (expected == nil and M.tank() ~= nil)
+    local fluids = {}
+    if fluidPhase then
+        local pfi, pfiName, err = heatFluidBuffer()
+        if not pfi then error(err, 0) end
+        fluids = drainFluids(pfi, pfiName, expected)
+    end
+
+    local entries = {}
+    for _, entry in ipairs(items) do entries[#entries + 1] = entry end
+    for _, entry in ipairs(fluids) do entries[#entries + 1] = entry end
+    if #entries == 0 then return nil end
+    return (manifest.normalize(entries))
 end
 
 -- ------------------------------------------------------------------ carts
@@ -310,6 +383,15 @@ local function withPlacedCart(hash, action, needHash)
         if not psi then error(err, 0) end
         return action(psi, psiName)
     end)
+
+    -- Si la accion dejo caliente el buffer de fluidos (PFI encima), hay que enfriarlo
+    -- antes de recoger el cart: con un buffer caliente el agente prohibe moverse en y.
+    if agent.access.fluidBuffer.hot then
+        local cooled, cerr = agent.access.fluidBuffer.cool()
+        if ok and not cooled then
+            ok, result = false, "no se pudo enfriar el buffer de fluidos: " .. tostring(cerr)
+        end
+    end
 
     local collected, cerr = agent.actuator.collectMinecartPacket()
     local _, detail = agent.inventory.findNewPacket(before)

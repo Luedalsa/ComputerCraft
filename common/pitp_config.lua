@@ -64,6 +64,11 @@ return {
             "create:portable_storage_interface",
             "portable_storage_interface",
         },
+        portable_fluid_interface = {
+            "create_portable_fluid_interface",
+            "create:portable_fluid_interface",
+            "portable_fluid_interface",
+        },
     },
 
     -- Tiempos (segundos)

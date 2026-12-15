@@ -12,6 +12,7 @@ return {
     IRON_VAULT_NAME = nil,
     FLUID_TANK_NAME = nil,
     PORTABLE_STORAGE_INTERFACE_NAME = nil,
+    PORTABLE_FLUID_INTERFACE_NAME = nil,
 
     -- Cesion de ownership: maximo de clusters por los que puede pasar una orden y plazo
     -- para encontrar al siguiente mientras todos esten ocupados (segundos).
