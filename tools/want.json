@@ -69,6 +69,15 @@
     "create:linear_chassis": { "stock": 32, "via": "crafting" },
     "create:portable_storage_interface": { "stock": 32, "via": "crafting" },
     "create:portable_fluid_interface": { "stock": 32, "via": "crafting" },
+    "create:azurine": {
+        "stock": 32,
+        "manual": {
+            "type": "compacting",
+            "inputs": { "create:zinc_nugget": 4, "minecraft:gravel": 2 },
+            "fluids": { "minecraft:water": 100 },
+            "output": 2
+        }
+    },
 
     "createnuclear:coal_dust": { "stock": 64, "via": "crushing" },
     "mekanism:dust_diamond": { "stock": 4, "via": "mekanism_crushing" },

@@ -36,6 +36,7 @@ const KINDS = {
     "computercraft:transform_shaped": "crafting",
     "mekanism:mek_data": "crafting",
     "create:pressing": "pressing",
+    "create:compacting": "compacting",
     "create:mixing": "mixing",
     "create:crushing": "crushing",
     "create:cutting": "sawing",
@@ -49,7 +50,7 @@ const KINDS = {
 };
 // Orden en el que se emiten los procesadores (processors.lua los referencia todos)
 const ALL_KINDS = ["crafting", "pressing", "mixing", "seething", "sanding", "washing",
-    "haunting", "smoking", "smelting", "crushing", "mekanism_crushing", "sawing", "infusing"];
+    "haunting", "smoking", "smelting", "crushing", "mekanism_crushing", "sawing", "infusing", "compacting"];
 // Preferencia cuando varias recetas producen el mismo item: procesos primero y
 // crafteo al final (los crafteos suelen ser descompactaciones, p. ej. bloque -> lingotes)
 const PRIORITY = ["pressing", "mixing", "infusing", "crushing", "mekanism_crushing", "sawing", "washing", "haunting",
@@ -264,7 +265,12 @@ function resolveIng(ing, pick, notes) {
         const r = resolveIng(ing.ingredient, pick, notes);
         return r && !r.skip ? { ...r, count: ing.count ?? 1 } : r;
     }
-    if (ing.fluid || /fluid/.test(ing.type ?? "")) { notes.push("fluido ignorado"); return { skip: true }; }
+    // Fluido: se devuelve aparte (skip) y build decide: compacting lo conserva (mB por operacion),
+    // el resto de procesadores lo ignora (solo se envian los items).
+    if (ing.fluid || /fluid/.test(ing.type ?? "")) {
+        const name = typeof ing.fluid === "string" ? ing.fluid : ing.fluid?.id ?? ing.fluid?.fluid;
+        return { skip: true, fluid: name, amount: ing.amount ?? ing.count };
+    }
     if (ing.item) return { name: ing.item, count: ing.count ?? 1 };
     if (ing.tag) {
         const options = tagOptions(ing.tag, pick);
@@ -326,8 +332,16 @@ function build(c, pick) {
     }
 
     const inputs = {};
+    const fluids = {}; // [fluido] = mB por operacion (solo compacting)
     const add = (x) => {
-        if (x.skip) return;
+        if (x.skip) {
+            if (c.kind === "compacting") {
+                // un fluido por tag (fluid_tag) no se puede resolver a un fluido concreto
+                if (!x.fluid || !(x.amount > 0)) throw new Error("fluido no soportado: " + JSON.stringify(x));
+                fluids[x.fluid] = (fluids[x.fluid] ?? 0) + x.amount;
+            } else notes.push("fluido ignorado");
+            return;
+        }
         if (x.options) {
             // Tag con varios items: clave "#tag", cantidad y lista de prioridad
             const key = "#" + x.tag;
@@ -347,7 +361,7 @@ function build(c, pick) {
     const n = Object.keys(inputs).length;
     if (n === 0) throw new Error("sin ingredientes de item");
     if (n > GRID_SLOTS) throw new Error(`${n} ingredientes distintos (max ${GRID_SLOTS})`);
-    return { inputs, notes };
+    return { inputs, fluids, notes };
 }
 
 // ---------------------------------------------------------------- indice item -> recetas
@@ -398,13 +412,25 @@ function emitRecipes(items) {
         "--   tag (#...): lista de prioridad; se usa el primer item que alcance y, si no, el siguiente:",
         '--     crafting: [slot] = { "mod:a", "mod:b" }    resto: ["#tag"] = { count = n, items = { "mod:a", "mod:b" } }',
         "--   infusing: como el resto, mas el item que aporta el infuse type (p. ej. polvo de redstone = 10 mB)",
+        "--   compacting: { output = n, items = { como el resto }, fluids = { [fluido] = mB por operacion } }",
         "", "",
     ].join("\n");
     for (const k of ALL_KINDS) {
         out += `local ${k} = {\n`;
         for (const r of items.filter((x) => x.kind === k).sort((a, b) => a.item.localeCompare(b.item))) {
             out += `    [${q(r.item)}] = {${r.comment ? " -- " + r.comment : ""}\n`;
-            if (k === "crafting") {
+            if (k === "compacting") {
+                out += `        output = ${r.out},\n        items = {\n`;
+                for (const n of Object.keys(r.inputs).sort()) {
+                    const v = r.inputs[n];
+                    out += typeof v === "object"
+                        ? `            [${q(n)}] = { count = ${v.count}, items = ${luaList(v.items)} },\n`
+                        : `            [${q(n)}] = ${v},\n`;
+                }
+                out += "        },\n        fluids = {\n";
+                for (const n of Object.keys(r.fluids ?? {}).sort()) out += `            [${q(n)}] = ${r.fluids[n]},\n`;
+                out += "        },\n";
+            } else if (k === "crafting") {
                 for (const s of Object.keys(r.slots).map(Number).sort((a, b) => a - b)) out += `        [${s}] = ${Array.isArray(r.slots[s]) ? luaList(r.slots[s]) : q(r.slots[s])},\n`;
             } else {
                 for (const n of Object.keys(r.inputs).sort()) {
@@ -459,7 +485,8 @@ function main() {
                 const b = build(c, want.$prefer ?? {});
                 const ins = b.slots
                     ? Object.entries(b.slots).map(([s, n]) => `${s}:${[].concat(n).join("|")}`)
-                    : Object.entries(b.inputs).map(([n, k]) => typeof k === "object" ? `${k.count}x ${n}` : `${k}x ${n}`);
+                    : [...Object.entries(b.inputs).map(([n, k]) => typeof k === "object" ? `${k.count}x ${n}` : `${k}x ${n}`),
+                        ...Object.entries(b.fluids ?? {}).map(([n, mB]) => `${mB} mB ${n}`)];
                 desc = ins.join(", ") + (b.notes.length ? `  [${b.notes.join("; ")}]` : "");
             } catch (e) { desc = "(no convertible: " + e.message + ")"; }
             console.log(`${c.kind.padEnd(9)} ${c.id}  -> x${outputOf(c, find)}\n          ${desc}`);
@@ -477,7 +504,8 @@ function main() {
         if (w.manual) {
             const m = w.manual;
             if (!ALL_KINDS.includes(m.type) || !(m.slots || m.inputs)) { problems.push(`${item}: "manual" invalido (type + slots/inputs)`); continue; }
-            resolved.push({ ...base, kind: m.type, slots: m.slots, inputs: m.inputs, out: m.output ?? 1, comment: "manual" });
+            if (m.fluids && m.type !== "compacting") { problems.push(`${item}: "fluids" en "manual" solo se admite con type "compacting"`); continue; }
+            resolved.push({ ...base, kind: m.type, slots: m.slots, inputs: m.inputs, fluids: m.fluids ?? {}, out: m.output ?? 1, comment: "manual" });
             continue;
         }
 

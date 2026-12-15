@@ -107,10 +107,26 @@ local function plan(item, current, stock)
     end
     warned[item] = nil
 
-    local recipe = {}
-    for slot, ingredient in ipairs(base) do
-        if not ingredient.filler then recipe[slot] = ingredient.name or picks[ingredient.key] end
+    local proc = registry[item]
+    if proc.ordered then
+        local recipe = {}
+        for slot, ingredient in ipairs(base) do
+            if not ingredient.filler then recipe[slot] = ingredient.name or picks[ingredient.key] end
+        end
+        return recipe, times
     end
+
+    -- Recetas no ordenadas (compacting): items concretos y fluidos, ambos POR OPERACION
+    -- (recipe_plan los multiplica por `times`). El stock ticker solo ve items, asi que los
+    -- fluidos no se comprueban aqui: el storage cluster los valida al servir el pedido PITP
+    -- y, si faltan, la tarea de retrieve falla y el item entra en cooldown.
+    local recipe = { items = {}, fluids = {}, output = cfg.output }
+    for _, ingredient in ipairs(base) do
+        local name = ingredient.name or picks[ingredient.key]
+        recipe.items[name] = (recipe.items[name] or 0) + ingredient.count
+    end
+    local fluids = proc.fluidsOf and proc.fluidsOf(proc.recipes[item]) or {}
+    for fluid, mB in pairs(fluids) do recipe.fluids[fluid] = mB end
     return recipe, times
 end
 

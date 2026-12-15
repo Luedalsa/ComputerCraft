@@ -62,6 +62,13 @@ local function buildUnordered(recipe)
     return ingredients
 end
 
+-- Compacting: { output = n, items = { como las no ordenadas }, fluids = { [fluido] = mB } }.
+-- Los fluidos no ocupan ranuras del paquete ni se leen del stock ticker (solo lista items):
+-- por eso no pasan por build/ingredients; se leen aparte con fluidsOf.
+local function buildCompacting(recipe)
+    return buildUnordered(recipe.items)
+end
+
 return {
     crafting = { recipes = recipes.crafting, address = "miau.crafting",       build = buildOrdered,   ordered = true  },
     pressing = { recipes = recipes.pressing, address = "miau.pressing",       build = buildUnordered, ordered = false },
@@ -76,4 +83,9 @@ return {
     mekanism_crushing = { recipes = recipes.mekanism_crushing, address = "miau.mekanism_crushing", build = buildUnordered, ordered = false },
     sawing   = { recipes = recipes.sawing,   address = "miau.sawing",         build = buildUnordered, ordered = false },
     infusing = { recipes = recipes.infusing, address = "miau.infusing",       build = buildUnordered, ordered = false },
+    compacting = {
+        recipes = recipes.compacting, address = "miau.compacting", build = buildCompacting, ordered = false,
+        itemsOf = function(recipe) return recipe.items end,
+        fluidsOf = function(recipe) return recipe.fluids or {} end,
+    },
 }

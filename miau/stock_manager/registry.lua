@@ -33,8 +33,20 @@ for _, proc in pairs(processors) do
                 end
             end
         else
+            -- Compacting: los items viven en recipe.items y ademas hay fluidos (mB) y output
+            local ingredientTable = proc.itemsOf and proc.itemsOf(recipe) or recipe
+            assert(type(ingredientTable) == "table", "Faltan los items de la receta de " .. item)
+            if proc.fluidsOf then
+                assert(type(recipe.output) == "number" and recipe.output >= 1 and recipe.output == math.floor(recipe.output),
+                    "output invalido en " .. item)
+                for fluid, mB in pairs(proc.fluidsOf(recipe)) do
+                    assert(type(fluid) == "string" and fluid:find(":", 1, true), "Fluido invalido en " .. item)
+                    assert(type(mB) == "number" and mB >= 1 and mB == math.floor(mB),
+                        ("Cantidad invalida de %s (mB) en %s"):format(fluid, item))
+                end
+            end
             local n = 0
-            for name, value in pairs(recipe) do
+            for name, value in pairs(ingredientTable) do
                 if type(value) == "table" then
                     assert(type(value.count) == "number" and value.count > 0,
                         ("Cantidad inválida de %s en %s"):format(name, item))

@@ -14,7 +14,7 @@ return {
     DEBUG = true,
 
     EMPLOYER_TYPE = "stock_manager",
-    CAPABILITIES = { crafting = true }, -- categorias de receta que algun worker sabe ejecutar
+    CAPABILITIES = { crafting = true, compacting = true }, -- categorias de receta que algun worker sabe ejecutar
 
     STOCK_TICKER = { types = { "Create_StockTicker", "stock_ticker" } },
 }

@@ -54,6 +54,7 @@ return {
     ["create:linear_chassis"]                    = { min = 32, target = 32, output = 3 },
     ["create:portable_storage_interface"]        = { min = 32, target = 32, output = 1 },
     ["create:portable_fluid_interface"]          = { min = 32, target = 32, output = 1 },
+    ["create:azurine"]                           = { min = 32, target = 32, output = 2 },
     ["createnuclear:coal_dust"]                  = { min = 64, target = 64, output = 0.5 },
     ["mekanism:dust_diamond"]                    = { min = 4, target = 4, output = 1 },
     ["trading_floor:trading_depot"]              = { min = 4, target = 4, output = 1 },

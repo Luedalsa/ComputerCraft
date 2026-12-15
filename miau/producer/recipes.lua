@@ -6,6 +6,7 @@
 --   tag (#...): lista de prioridad; se usa el primer item que alcance y, si no, el siguiente:
 --     crafting: [slot] = { "mod:a", "mod:b" }    resto: ["#tag"] = { count = n, items = { "mod:a", "mod:b" } }
 --   infusing: como el resto, mas el item que aporta el infuse type (p. ej. polvo de redstone = 10 mB)
+--   compacting: { output = n, items = { como el resto }, fluids = { [fluido] = mB por operacion } }
 
 local crafting = {
     ["advancedperipherals:block_reader"] = { -- advancedperipherals:block_reader; #c:ingots/iron -> minecraft:iron_ingot; #c:storage_blocks/redstone -> minecraft:redstone_block; #c:ingots/iron -> minecraft:iron_ingot; #c:ingots/iron -> minecraft:iron_ingot; #c:storage_blocks/redstone -> minecraft:redstone_block; #c:ingots/iron -> minecraft:iron_ingot
@@ -661,6 +662,19 @@ local infusing = {
     },
 }
 
+local compacting = {
+    ["create:azurine"] = { -- manual
+        output = 2,
+        items = {
+            ["create:zinc_nugget"] = 4,
+            ["minecraft:gravel"] = 2,
+        },
+        fluids = {
+            ["minecraft:water"] = 100,
+        },
+    },
+}
+
 return {
     crafting          = crafting,
     pressing          = pressing,
@@ -675,4 +689,5 @@ return {
     mekanism_crushing = mekanism_crushing,
     sawing            = sawing,
     infusing          = infusing,
+    compacting        = compacting,
 }
