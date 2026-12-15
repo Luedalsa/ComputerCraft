@@ -4,14 +4,20 @@
 --
 -- Uso:
 --   job_script                       atiende convocatorias
---   job_script <item> [crafteos]     fabrica una vez con recipes.lua, sin employer
+--   job_script <item> [crafteos] [salida]
+--                                    fabrica una vez con recipes.lua, sin employer; `salida`
+--                                    son las unidades por crafteo (1) y fija lo que se guarda
 --
--- Por tarea: pide los ingredientes de la receta por PITP, los coloca en la rejilla
--- 3x3 de la turtle y craftea. Al terminar pasa el resultado al minecart, recoge el
--- cart y lo devuelve al slot PITP del jugador. Despues actua como employer: subasta una
--- tarea "store" para que un storage cluster guarde el contenido de ese cart.
+-- Por tarea: pide por PITP el manifiesto task.requires (lo calcula el employer con
+-- recipe_plan.lua; PITP lo subasta entre los storage clusters como tarea "retrieve"),
+-- coloca los ingredientes en la rejilla 3x3 de la turtle y craftea. Al terminar pasa el
+-- resultado al minecart, recoge el cart y actua como employer: subasta una tarea "store"
+-- (pitp.storeCart) con task.produces como contenido; al confirmar el inicio deja el cart en
+-- el slot del jugador y el storage cluster elegido lo guarda. Cuando el almacenamiento
+-- confirma, la tarea termina y el stock manager comprueba que el stock subio.
 --
--- Cada celda de la receta recibe CRAFTS items, asi que el pedido escala igual.
+-- Cada celda de la receta recibe CRAFTS items, asi que el pedido escala igual. La rejilla se
+-- sigue leyendo de task.recipe: el manifiesto dice QUE pedir, la receta DONDE va cada item.
 --
 -- La turtle tiene 16 ranuras (4x4) y la rejilla de crafteo es una ventana 3x3 dentro
 -- de ellas. Se usa la ventana de arriba a la izquierda; las 7 ranuras que quedan fuera
@@ -20,10 +26,9 @@
 
 local agent = require("agent")
 local pitp = require("pitp")
-local config = require("pitp_config")
 local contractNet = require("contract_net")
-local Task = require("task")
 local protocol = require("pitp_protocol")
+local recipePlan = require("recipe_plan")
 
 local args = { ... }
 
@@ -31,10 +36,6 @@ local args = { ... }
 local TARGET, CRAFTS
 
 local CRAFTING_TABLE = "minecraft:crafting_table"
-
--- Reintentos de la subasta "store" mientras ningun storage cluster oferte
-local STORE_ATTEMPTS = 20
-local STORE_RETRY_DELAY = 3
 
 -- Posicion de la receta (1..9, como en la mesa de crafteo) -> ranura de la turtle.
 -- Ventana 3x3 arriba a la izquierda de la cuadricula 4x4:
@@ -49,9 +50,11 @@ local STAGING_SLOT = 4
 
 -- ------------------------------------------------------------------ receta
 
---- Normaliza la receta ordenada de recipes.crafting a celdas de la rejilla.
+--- Normaliza la receta ordenada de recipes.crafting a celdas de la rejilla. Cada celda fija
+-- su item preferido (primero de la lista de prioridad): es el que recipe_plan pide al
+-- almacenamiento, que entrega exactamente esa entrada.
 -- @param recipe table  [posicion 1..9] = item | lista de prioridad de items
--- @return table  lista ordenada de { slot = number, options = { item, ... } }
+-- @return table  lista ordenada de { slot = number, options = { item, ... }, item = string }
 local function gridOf(recipe)
     local grid = {}
     for position, spec in pairs(recipe) do
@@ -59,31 +62,11 @@ local function gridOf(recipe)
         assert(slot, ("%s: posicion %s fuera de la rejilla 3x3 (1..9)"):format(TARGET, tostring(position)))
         local options = type(spec) == "table" and spec or { spec }
         assert(#options > 0, ("%s: la posicion %d no tiene items"):format(TARGET, position))
-        grid[#grid + 1] = { slot = slot, options = options }
+        grid[#grid + 1] = { slot = slot, options = options, item = options[1] }
     end
     assert(#grid > 0, TARGET .. ": la receta esta vacia")
     table.sort(grid, function(a, b) return a.slot < b.slot end)
     return grid
-end
-
---- Fija el item de cada celda y agrupa el pedido por item.
--- Se usa el preferido (primer item de la lista de prioridad): es el que se pide al
--- almacenamiento, que entrega exactamente esa entrada.
--- @return table  entradas { kind = "item", name = ..., count = ... } para pitp.request
-local function requestOf(grid)
-    local byName, entries = {}, {}
-    for _, cell in ipairs(grid) do
-        cell.item = cell.options[1]
-        local entry = byName[cell.item]
-        if not entry then
-            entry = { kind = "item", name = cell.item, count = 0 }
-            byName[cell.item] = entry
-            entries[#entries + 1] = entry
-        end
-        entry.count = entry.count + CRAFTS
-    end
-    table.sort(entries, function(a, b) return a.name < b.name end)
-    return entries
 end
 
 -- ------------------------------------------------------------------ rejilla
@@ -160,27 +143,13 @@ end
 
 -- ------------------------------------------------------------------ programa
 
---- Subasta entre los storage clusters el guardado del minecart y espera a que termine,
--- para que el slot PITP quede libre antes de la siguiente tarea. Lanza error si falla.
-local function storeCart(hash)
-    local task = assert(Task.new({ employerType = "producer", kind = "store", cartHash = hash }))
-    local err
-    for _ = 1, STORE_ATTEMPTS do
-        local ok, derr, worker = contractNet.dispatch(task)
-        if ok then return end
-        err = derr
-        -- Con un worker adjudicado el estado del cart es incierto: no se reasigna.
-        if worker then break end
-        sleep(STORE_RETRY_DELAY)
-    end
-    error("no se pudo guardar el minecart " .. hash .. ": " .. tostring(err), 0)
-end
-
 --- Fabrica `operations` veces la receta. Lanza error si algo falla.
-local function produce(item, recipe, operations)
+-- @param requires table  manifiesto PITP de lo que hay que pedir (task.requires)
+-- @param produces table  manifiesto de lo que queda en el minecart (task.produces)
+local function produce(item, recipe, operations, requires, produces)
     TARGET, CRAFTS = item, operations
     local grid = gridOf(recipe)
-    local request = requestOf(grid)
+    local request = requires
     print(("producer: %s x%d (%d item(s) en la receta)"):format(TARGET, CRAFTS, #request))
 
     -- La mesa se equipa ANTES de pedir y de vaciar el inventario: asi no ocupa una ranura
@@ -232,20 +201,23 @@ local function produce(item, recipe, operations)
     ok, err = agent.actuator.collectMinecartPacket()
     if not ok then error(("no se pudo recoger el minecart packet: %s"):format(tostring(err)), 0) end
 
-    -- Envia el cart recogido al slot PITP del jugador a traves del inventory manager.
-    local cartHash
-    ok, cartHash = pitp.returnCart()
-    if not ok then error(("no se pudo devolver el minecart al jugador: %s"):format(tostring(cartHash)), 0) end
-    print(("producer: %s x%d entregado en el slot %d del jugador"):format(TARGET, CRAFTS, config.PACKET_SLOT))
-
-    storeCart(cartHash)
+    -- Guardado: subasta una tarea "store"; el cart se envia al slot del jugador al confirmar
+    -- el inicio y termina cuando el ultimo storage cluster confirma el pre-final.
+    ok, err = pitp.storeCart(produces)
+    if not ok then error(("no se pudo guardar el minecart de %s: %s"):format(TARGET, tostring(err)), 0) end
     print("producer: minecart guardado en el almacen")
 end
 
 if args[1] then
     local recipe = require("recipes").crafting[args[1]]
     assert(recipe, ("recipes.crafting[%s] no existe"):format(args[1]))
-    produce(args[1], recipe, math.max(1, math.floor(tonumber(args[2]) or 1)))
+    local operations = math.max(1, math.floor(tonumber(args[2]) or 1))
+    local output = math.max(1, math.floor(tonumber(args[3]) or 1))
+    -- Sin employer: el pedido se planifica aqui con el mismo modulo que usaria el employer.
+    local plan = assert(recipePlan.of("crafting", {
+        item = args[1], recipe = recipe, operations = operations, output = output,
+    }))
+    produce(args[1], recipe, operations, plan.requires, plan.produces)
     return
 end
 
@@ -258,17 +230,27 @@ local faulted = false
 print("producer: esperando tareas...")
 contractNet.serve({
     evaluate = function(task)
-        if faulted or task.kind ~= "crafting" then return nil end
+        if faulted or task.capability ~= "crafting" or not task.produces then return nil end
         -- Mas ranuras libres = menor costo
         return -agent.inventory.emptySlotCount()
     end,
     execute = function(task)
-        local ok, err = pcall(produce, task.item, task.recipe, task.operations)
+        if not task.produces then
+            return false, "la tarea no declara produces: no se sabe que guardar"
+        end
+        local ok, err = pcall(produce, task.item, task.recipe, task.operations, task.requires, task.produces)
         if not ok then
             faulted = true
             printError(tostring(err))
             printError("producer: fuera de servicio; revisa la turtle y reiniciala")
         end
         return ok, not ok and tostring(err) or nil
+    end,
+    onFinal = function(task, final)
+        if final and final.ok then
+            print("producer: " .. task.item .. " confirmado por el stock manager")
+        else
+            printError(("producer: %s sin confirmar (%s)"):format(task.item, tostring(final and final.error)))
+        end
     end,
 })

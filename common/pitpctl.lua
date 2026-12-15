@@ -6,6 +6,9 @@
 --                          pide items al almacenamiento y coloca el minecart packet.
 --                          Para fluidos usa fluid:<nombre> y para energia `energy`:
 --                          pitpctl request iron_ingot 64 fluid:minecraft:water 1000 energy 500
+--   pitpctl deposit <item> <cantidad> [<item> <cantidad> ...]
+--                          guarda en el almacenamiento el minecart packet que lleva la turtle
+--                          (subasta una tarea "store"); los items indican su contenido
 --   pitpctl store [filtro] guarda los items de la turtle (solo los que contengan el filtro)
 --   pitpctl flush          saca el minecart del slot del jugador y espera a que llegue a la turtle
 --   pitpctl inspect        muestra el item del slot del jugador y su hash NBT
@@ -46,36 +49,44 @@ local function usage()
     print("Uso:")
     print("  pitpctl request <item> <cantidad> [<item> <cantidad> ...]")
     print("                   fluid:<fluido> <cantidad> / energy <cantidad>")
+    print("  pitpctl deposit <item> <cantidad> [<item> <cantidad> ...]")
     print("  pitpctl store [filtro]")
     print("  pitpctl flush")
     print("  pitpctl inspect")
     print("  pitpctl status")
 end
 
-if cmd == "request" then
+--- Convierte los argumentos `<item> <cantidad> ...` en una lista de { kind, name, count }.
+-- @return table|nil, string|nil
+local function parseEntries(name)
     if #args < 3 or (#args - 1) % 2 ~= 0 then
-        printError("Cada entrada necesita su cantidad: pitpctl request <item> <cantidad> ...")
-        return
+        return nil, ("Cada entrada necesita su cantidad: pitpctl %s <item> <cantidad> ..."):format(name)
     end
 
     local entries = {}
     for i = 2, #args, 2 do
         local token, countText = args[i], args[i + 1]
         local count = tonumber(countText)
-        if not count then
-            printError("Cantidad invalida para " .. token .. ": " .. countText)
-            return
-        end
+        if not count then return nil, "Cantidad invalida para " .. token .. ": " .. countText end
 
-        local kind, name = "item", token
+        local kind, itemName = "item", token
         if token == "energy" then
-            kind, name = "energy", nil
+            kind, itemName = "energy", nil
         elseif token:sub(1, 5) == "item:" then
-            kind, name = "item", token:sub(6)
+            kind, itemName = "item", token:sub(6)
         elseif token:sub(1, 6) == "fluid:" then
-            kind, name = "fluid", token:sub(7)
+            kind, itemName = "fluid", token:sub(7)
         end
-        entries[#entries + 1] = { kind = kind, name = name, count = count }
+        entries[#entries + 1] = { kind = kind, name = itemName, count = count }
+    end
+    return entries
+end
+
+if cmd == "request" then
+    local entries, perr = parseEntries("request")
+    if not entries then
+        printError(perr)
+        return
     end
 
     local ok, result, extra = pitp.request(entries)
@@ -85,6 +96,20 @@ if cmd == "request" then
         if extra and extra.hash then print("Hash NBT: " .. extra.hash) end
     else
         printError(result)
+    end
+
+elseif cmd == "deposit" then
+    local entries, perr = parseEntries("deposit")
+    if not entries then
+        printError(perr)
+        return
+    end
+
+    local ok, err = pitp.storeCart(entries)
+    if ok then
+        print("Minecart guardado en el almacenamiento")
+    else
+        printError(err)
     end
 
 elseif cmd == "store" then
@@ -124,7 +149,6 @@ elseif cmd == "status" then
         print("Dueno de la memory card: " .. (s.owner and tostring(s.owner) or "(sin memory card o desconectado)"))
     end
     print(("Slot del jugador: %d   Contenedor: %s"):format(s.packet_slot, s.cart_direction))
-    print("Storage en rednet: " .. tostring(s.storage_hostname or "(difusion)"))
 
 else
     usage()

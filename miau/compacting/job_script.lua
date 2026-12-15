@@ -3,27 +3,25 @@
 -- cuenca (create:basin) del set desplegado. Lo lanza el startup.lua comun (en una pestana
 -- de multishell si esta disponible); sustituye al antiguo startup.lua de este rol.
 --
--- Contrato de la Task (kind = "compacting"):
+-- Contrato de la Task (capability = "compacting"):
 --   item        producto esperado (p. ej. "create:brass_ingot")
---   operations  veces que se ejecuta la receta
---   recipe      {
---                   items  = { ["mod:item"]  = cantidad por operacion },  (opcional)
---                   fluids = { ["mod:fluid"] = mB por operacion },        (opcional)
---                   output = unidades de `item` por operacion,
---               }
+--   requires    manifiesto PITP de lo que se pide al almacenamiento (items y fluidos)
+--   produces    manifiesto con el producto esperado: debe incluir `item` (cantidad total)
+--   recipe, operations  los usa el employer para planificar (recipe_plan.lua); este worker
+--               no interpreta la receta, solo ejecuta los manifiestos
 --   peripheralSet  (opcional) si se indica, solo oferta el worker que tenga ese set en uso
 --
 -- Por tarea (el set ya debe estar desplegado):
---   1. Pide los ingredientes por PITP, coloca el minecart packet y calienta el buffer de
+--   1. Pide task.requires por PITP, coloca el minecart packet y calienta el buffer de
 --      items (igual que miau.producer).
 --   2. Calienta el acceso al set (desequipa todas las herramientas).
 --   3. Vacia el buffer de items en la cuenca y lo enfria.
 --   4. Si hay fluidos: calienta el buffer de fluidos, lo vacia en la cuenca y lo enfria.
 --   5. Calienta el buffer de items y, cada EXTRACT_INTERVAL, extrae de la cuenca el
---      producto hasta que el buffer tiene la cantidad esperada (output * operations).
---   6. Recoge el minecart packet y lo devuelve al slot PITP del jugador; despues subasta
---      una tarea "store" para que un storage cluster guarde su contenido (igual que
---      miau.producer).
+--      producto hasta que el buffer tiene la cantidad declarada en task.produces.
+--   6. Recoge el minecart packet, reequipa las herramientas y subasta una tarea "store"
+--      (pitp.storeCart) para que un storage cluster guarde su contenido (igual que
+--      miau.producer): el cart se envia al slot PITP del jugador al confirmar el inicio.
 --
 -- Fail-stop: tras un fallo la turtle puede quedar con herramientas guardadas, un buffer
 -- caliente o un minecart a medias, asi que deja de ofertar hasta que se revise y se reinicie.
@@ -37,8 +35,8 @@ local config = require("config")
 local contractNet = require("contract_net")
 local pitp = require("pitp")
 local pitpConfig = require("pitp_config")
+local manifest = require("manifest")
 local protocol = require("pitp_protocol")
-local Task = require("task")
 
 local function now()
     return os.epoch("utc") / 1000
@@ -51,53 +49,22 @@ end
 
 -- ------------------------------------------------------------------ plan de la tarea
 
-local function isCount(value)
-    return type(value) == "number" and value >= 1 and value == math.floor(value)
-end
-
---- Agrega a `request` una entrada por cada { nombre = cantidad } de `byName`, escalada por
--- el numero de operaciones. Orden estable por nombre.
--- @return boolean, string|nil
-local function addEntries(request, kind, byName, operations)
-    if byName == nil then return true end
-    if type(byName) ~= "table" then return false, ("recipe.%ss debe ser una tabla"):format(kind) end
-
-    local names = {}
-    for name, amount in pairs(byName) do
-        if type(name) ~= "string" or not isCount(amount) then
-            return false, ("recipe.%ss: entrada invalida (%s = %s)"):format(kind, tostring(name), tostring(amount))
-        end
-        names[#names + 1] = name
-    end
-    table.sort(names)
-
-    for _, name in ipairs(names) do
-        request[#request + 1] = { kind = kind, name = name, count = byName[name] * operations }
-    end
-    return true
-end
-
---- Valida la tarea y calcula lo que hay que pedir y lo que se espera obtener.
--- @return table|nil, string|nil  { request, hasFluids, expected } o nil + el motivo
+--- Lee de la tarea lo que hay que pedir y lo que se espera obtener.
+-- @return table|nil, string|nil  { request, hasItems, hasFluids, expected } o nil + el motivo
 local function planOf(task)
-    local recipe = task.recipe
-    if not isCount(recipe.output) then
-        return nil, "recipe.output debe ser un entero >= 1"
+    local expected = manifest.amountOf(task.produces, "item", task.item)
+    if expected < 1 then
+        return nil, ("la tarea no declara en produces cuanto %s esperar"):format(task.item)
     end
-
-    local request = {}
-    local ok, err = addEntries(request, "item", recipe.items, task.operations)
-    if not ok then return nil, err end
-    local itemEntries = #request
-    ok, err = addEntries(request, "fluid", recipe.fluids, task.operations)
-    if not ok then return nil, err end
-    if #request == 0 then return nil, "la receta no tiene ingredientes" end
+    if manifest.has(task.requires, "energy") then
+        return nil, "requires pide energia y este worker no la usa"
+    end
 
     return {
-        request = request,
-        hasItems = itemEntries > 0,
-        hasFluids = #request > itemEntries,
-        expected = recipe.output * task.operations,
+        request = task.requires,
+        hasItems = manifest.has(task.requires, "item"),
+        hasFluids = manifest.has(task.requires, "fluid"),
+        expected = expected,
     }
 end
 
@@ -228,22 +195,6 @@ end
 
 -- ------------------------------------------------------------------ programa
 
---- Subasta entre los storage clusters el guardado del minecart y espera a que termine,
--- para que el slot PITP quede libre antes de la siguiente tarea. Lanza error si falla.
-local function storeCart(hash)
-    local task = assert(Task.new({ employerType = config.EMPLOYER_TYPE, kind = "store", cartHash = hash }))
-    local err
-    for _ = 1, config.STORE_ATTEMPTS do
-        local ok, derr, worker = contractNet.dispatch(task)
-        if ok then return end
-        err = derr
-        -- Con un worker adjudicado el estado del cart es incierto: no se reasigna.
-        if worker then break end
-        sleep(config.STORE_RETRY_DELAY)
-    end
-    error("no se pudo guardar el minecart " .. hash .. ": " .. tostring(err), 0)
-end
-
 --- Ejecuta una tarea de compactado. Lanza error si algo falla.
 local function compact(task, plan)
     print(("compacting: %s x%d (esperado %d, %d entrada(s) en el pedido)")
@@ -285,24 +236,32 @@ local function compact(task, plan)
     local produced = awaitProduct(task.item, plan.expected)
     print(("compacting: %s x%d en el buffer"):format(task.item, produced))
 
-    -- 6. Recoger el minecart y devolverlo al slot PITP del jugador
+    -- 6. Recoger el minecart
     ok, err = agent.actuator.collectMinecartPacket()
     check(ok, err, "no se pudo recoger el minecart packet")
 
-    local cartHash
-    ok, cartHash = pitp.returnCart()
-    check(ok, cartHash, "no se pudo devolver el minecart al jugador")
-    print(("compacting: %s x%d entregado en el slot %d del jugador")
-        :format(task.item, produced, pitpConfig.PACKET_SLOT))
-
-    -- Se devuelven las herramientas que se quitaron en el paso 2 y se reabren los modems
-    -- (un modem equipado como herramienta se cerro al quitarlo).
+    -- 7. Se devuelven las herramientas que se quitaron en el paso 2 y se reabren los modems
+    -- (un modem equipado como herramienta se cerro al quitarlo): la subasta "store" los usa.
     ok, err = agent.access.set.cool()
     check(ok, err, "no se pudieron reequipar las herramientas")
     ok, err = protocol.openModem()
     check(ok, err, "no se pudo reabrir el modem")
 
-    storeCart(cartHash)
+    -- 8. Guardado: subasta "store" con el producto como contenido. El cart se envia al slot
+    -- del jugador al confirmar el inicio, y para eso hay que volver a quitar las herramientas
+    -- (el inventory manager se alcanza con el set sin herramientas) y reponerlas despues,
+    -- antes de que el modem tenga que mandar el start.
+    ok, err = pitp.storeCart(task.produces, {
+        beforeSend = function()
+            return agent.access.set.heat()
+        end,
+        afterSend = function()
+            local cooled, cerr = agent.access.set.cool()
+            if not cooled then return false, cerr end
+            return protocol.openModem()
+        end,
+    })
+    check(ok, err, "no se pudo guardar el minecart")
     print("compacting: minecart guardado en el almacen")
 end
 
@@ -313,7 +272,7 @@ local faulted = false
 print("compacting: esperando tareas...")
 contractNet.serve({
     evaluate = function(task)
-        if faulted or task.kind ~= config.KIND then return nil end
+        if faulted or task.capability ~= config.CAPABILITY then return nil end
         -- Necesita un set desplegado y, si la tarea pide uno concreto, que sea ese.
         if not agent.peripheralSet then return nil end
         if task.peripheralSet and task.peripheralSet ~= agent.peripheralSet then return nil end
@@ -336,5 +295,12 @@ contractNet.serve({
             printError("compacting: fuera de servicio; revisa la turtle y reiniciala")
         end
         return ok, not ok and tostring(err) or nil
+    end,
+    onFinal = function(task, final)
+        if final and final.ok then
+            print("compacting: " .. task.item .. " confirmado por el stock manager")
+        else
+            printError(("compacting: %s sin confirmar (%s)"):format(task.item, tostring(final and final.error)))
+        end
     end,
 })

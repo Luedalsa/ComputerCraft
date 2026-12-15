@@ -3,11 +3,14 @@
 -- distribuido desde una turtle (via el agente, agent.lua). Vive en common/ (pitpctl.lua
 -- es su CLI). Constantes y descripcion del flujo: pitp_config.lua.
 --
--- El transporte ya no son paquetes de Create ni un redstone requester: la turtle envia
--- una solicitud por rednet, el storage cluster contesta con el hash NBT del minecart
--- packet que contiene el pedido y el inventory manager lo deja en el slot del jugador.
--- Esta turtle comprueba el hash, exporta el minecart a su contenedor de salida y espera
--- a que llegue a su inventario para colocarlo con agent.actuator.placeMinecartPacket().
+-- Pedir y guardar son TAREAS de contract_net (ver contract_net.lua y task.lua):
+--   request()    subasta una tarea "retrieve". Ningun cluster necesita un hash de antemano: el
+--                ultimo cluster de la cadena deja el minecart en el slot del jugador y
+--                devuelve su hash NBT como pre-final. Esta turtle espera ese hash en el
+--                slot, exporta el minecart a su contenedor de salida, lo coloca con
+--                agent.actuator.placeMinecartPacket() y confirma el final.
+--   storeCart()  subasta una tarea "store". Al confirmar el inicio deja el minecart en el
+--                slot del jugador y manda su hash NBT al cluster ganador.
 --
 -- Uso:
 --   local pitp = require("pitp")
@@ -15,6 +18,7 @@
 --       { kind = "item", name = "minecraft:iron_ingot", count = 64 },
 --       { kind = "fluid", name = "minecraft:water", count = 1000 },
 --   })
+--   local ok, err = pitp.storeCart({ { kind = "item", name = "minecraft:comparator", count = 4 } })
 --   local ok, stored = pitp.store()
 --   local ok, msg = pitp.flush()
 --   local ok, msg = pitp.returnCart()
@@ -24,12 +28,17 @@
 local config = require("pitp_config")
 local protocol = require("pitp_protocol")
 local agent = require("agent")
+local contractNet = require("contract_net")
+local Task = require("task")
 
 -- Globales de ComputerCraft (se leen con rawget para evitar avisos del analizador)
 local sleep = assert(rawget(_G, "sleep"), "sleep no disponible")
 local epoch = assert(rawget(os, "epoch"), "os.epoch no disponible")
 
 local M = {}
+
+-- Tipo de employer de las tareas que lanza este modulo
+local EMPLOYER_TYPE = "pitp_client"
 
 local function log(fmt, ...)
     print(fmt:format(...))
@@ -157,12 +166,17 @@ local function pullCartToTurtle(manager, hash)
     return waitForTurtleCart(hash)
 end
 
---- Devuelve al slot PITP del jugador el minecart packet que hay en la turtle.
+--- Envia al slot PITP del jugador el minecart packet que hay en la turtle.
 -- Es el paso inverso de pullCartToTurtle(): el inventory manager importa el cart desde
 -- el contenedor de CART_DIRECTION (donde esta la turtle) al slot PACKET_SLOT.
+-- El slot es un buzon de capacidad 1: mientras este ocupado por otro cart se reintenta
+-- (SLOT_WAIT_TIMEOUT) y, si tarda, se avisa por pantalla (SLOT_WAIT_WARNING). No se toca el
+-- cart ajeno: solo se espera a que su destinatario lo recoja.
 -- @param hash string|nil  hash NBT del cart a entregar (nil = el primero que haya)
+-- @param opts table|nil  { timeout = segundos (config.SLOT_WAIT_TIMEOUT) }
 -- @return boolean, string  true + hash entregado, o false + error
-function M.returnCart(hash)
+function M.returnCart(hash, opts)
+    opts = opts or {}
     local manager, derr = discoverManager()
     if not manager then return false, derr end
     local ok, oerr = checkOwner(manager)
@@ -182,7 +196,9 @@ function M.returnCart(hash)
         count = 1,
         nbtHash = detail.nbt,
     }
-    local deadline = now() + config.CART_TRANSFER_TIMEOUT
+    local started = now()
+    local deadline = started + (opts.timeout or config.SLOT_WAIT_TIMEOUT)
+    local warned = false
     repeat
         local iok, moved, ierr = pcall(manager.importItem, config.CART_DIRECTION, filter)
         if not iok then
@@ -192,10 +208,20 @@ function M.returnCart(hash)
             return false, "inventory manager: " .. tostring(ierr)
         end
         if movedCount(moved) > 0 then return true, detail.nbt end
+
+        -- Otro actor (p. ej. el cart_unloader) pudo importarlo ya: el slot tiene este hash.
+        local current = itemInPacketSlot(manager)
+        if current and protocol.sameHash(current.nbt, detail.nbt) then return true, detail.nbt end
+
+        if not warned and now() - started >= config.SLOT_WAIT_WARNING then
+            warned = true
+            log("ALARMA: el slot %d del jugador sigue ocupado desde hace %d s; reintentando enviar %s",
+                config.PACKET_SLOT, config.SLOT_WAIT_WARNING, detail.nbt)
+        end
         sleep(config.POLL_INTERVAL)
     until now() >= deadline
-    return false, ("el inventory manager no movio el minecart al slot %d del jugador")
-        :format(config.PACKET_SLOT)
+    return false, ("el slot %d del jugador siguio ocupado; el minecart %s sigue en la turtle")
+        :format(config.PACKET_SLOT, detail.nbt)
 end
 
 --- Espera el minecart con ese hash en el slot PITP del jugador y lo trae a la turtle.
@@ -215,10 +241,13 @@ end
 
 -- ------------------------------------------------------------------ pedido
 
---- Pide items/fluidos/energia al almacenamiento distribuido por rednet y coloca el
--- minecart packet en el bloque de enfrente cuando el hash NBT coincide.
+--- Pide items/fluidos/energia al almacenamiento distribuido y coloca el minecart packet en
+-- el bloque de enfrente. Crea una tarea "retrieve" y la subasta entre los storage clusters
+-- (reintenta mientras todos esten ocupados). La entrega es el pre-final de la tarea: cuando
+-- llega, la turtle espera ese hash en el slot del jugador y trae el cart; solo si lo coloca
+-- confirma el final.
 -- @param entries table  lista de { kind, name, count }
--- @param opts table|nil  (reservado; se acepta por compatibilidad)
+-- @param opts table|nil  { timeout = segundos de subasta, priority = number }
 -- @return boolean, table|string, table|nil
 --         true + lista entregada + { hash = ... }, o false + error
 function M.request(entries, opts)
@@ -235,47 +264,42 @@ function M.request(entries, opts)
     local ok, oerr = checkOwner(manager)
     if not ok then return false, oerr end
 
-    local existing, ierr = itemInPacketSlot(manager)
-    if ierr then return false, ierr end
-    if existing then
-        return false, ("el slot %d del jugador ya esta ocupado por %s; espera o usa 'pitpctl flush'")
-            :format(config.PACKET_SLOT, tostring(existing.displayName or existing.name))
-    end
+    local task, terr = Task.new({
+        employerType = EMPLOYER_TYPE,
+        capability = "retrieve",
+        requires = list,
+        priority = opts.priority,
+    })
+    if not task then return false, terr end
+    log("Pedido %s (%d entrada(s))", task.id, #list)
 
-    local id = protocol.newRequestId()
-    local message = {
-        type = protocol.REQUEST,
-        id = id,
-        sentAt = now(),
-        entries = list,
-    }
+    local deliveredHash
+    local dispatched, dispatchError = contractNet.dispatchRetrying(task, {
+        -- El pre-final trae el hash del minecart, que ya esta (o estara en breve) en el slot.
+        verify = function(_, payload)
+            if type(payload) ~= "table" or type(payload.hash) ~= "string" or payload.hash == "" then
+                return false, "el storage no devolvio el hash NBT del minecart"
+            end
 
-    local sent, target, serr = protocol.sendRequest(message)
-    if not sent then return false, serr end
-    log("Solicitud enviada (%s, %d entrada(s))", target and ("id " .. target) or "difusion", #list)
+            local item, werr = waitForPlayerCart(manager, payload.hash)
+            if not item then return false, werr end
+            log("Minecart packet en el slot %d (hash %s)", config.PACKET_SLOT, item.nbt)
 
-    local response, rerr = protocol.receiveResponse(id)
-    if not response then return false, rerr end
-    if not response.ok then
-        return false, response.error or "el storage rechazo la solicitud"
-    end
-    if type(response.hash) ~= "string" or response.hash == "" then
-        return false, "la respuesta del storage no incluye un hash NBT"
-    end
+            local pulled, perr = pullCartToTurtle(manager, payload.hash)
+            if not pulled then return false, perr end
+            log("Minecart packet en el inventario de la turtle")
 
-    local item, werr = waitForPlayerCart(manager, response.hash)
-    if not item then return false, werr end
-    log("Minecart packet en el slot %d (hash %s)", config.PACKET_SLOT, item.nbt)
+            local placed, plerr = agent.actuator.placeMinecartPacket(payload.hash)
+            if not placed then return false, plerr end
+            log("Minecart packet colocado")
 
-    local pulled, perr = pullCartToTurtle(manager, response.hash)
-    if not pulled then return false, perr end
-    log("Minecart packet en el inventario de la turtle")
+            deliveredHash = payload.hash
+            return true
+        end,
+    }, { timeout = opts.timeout or config.TASK_TIMEOUT })
+    if not dispatched then return false, dispatchError end
 
-    local placed, plerr = agent.actuator.placeMinecartPacket(response.hash)
-    if not placed then return false, plerr end
-    log("Minecart packet colocado")
-
-    return true, response.contents or list, { hash = response.hash }
+    return true, list, { hash = deliveredHash }
 end
 
 --- Obtiene UN minecart packet del almacenamiento distribuido.
@@ -287,6 +311,55 @@ function M.requestPackage(entries)
 end
 
 -- ------------------------------------------------------------------ guardar
+
+--- Guarda en el almacenamiento distribuido el contenido del minecart packet que lleva la
+-- turtle. Crea una tarea "store" y la subasta; el hash del cart NO viaja en la tarea: se
+-- envia al confirmar el inicio, justo cuando el cart se deja en el slot del jugador (asi el
+-- slot no se ocupa mientras dura la subasta). El cluster ganador lo guarda y, si no le cabe
+-- todo, cede el resto a otro. Termina con el pre-final del ultimo cluster.
+-- @param contents table  manifiesto de lo que lleva el cart (sirve a los clusters para ofertar)
+-- @param opts table|nil
+--   hash        string    hash NBT del cart a enviar (nil = el primero que haya en la turtle)
+--   timeout     number    plazo de la subasta mientras ningun cluster oferte
+--   slotTimeout number    plazo para que el slot del jugador quede libre
+--   beforeSend  function  () -> ok, err   prepara la turtle para enviar el cart (p. ej. quitar herramientas)
+--   afterSend   function  () -> ok, err   la deja como estaba (p. ej. reequipar el modem); se llama siempre
+-- @return boolean, string|nil
+function M.storeCart(contents, opts)
+    opts = opts or {}
+
+    local list, err = protocol.normalizeEntries(contents)
+    if not list then return false, err end
+
+    local opened, merr = protocol.openModem()
+    if not opened then return false, merr end
+
+    local task, terr = Task.new({
+        employerType = EMPLOYER_TYPE,
+        capability = "store",
+        contents = list,
+    })
+    if not task then return false, terr end
+    log("Guardado %s (%d entrada(s))", task.id, #list)
+
+    local dispatched, dispatchError = contractNet.dispatchRetrying(task, {
+        onStart = function()
+            if opts.beforeSend then
+                local ready, rerr = opts.beforeSend()
+                if not ready then return false, rerr end
+            end
+            local sent, hashOrError = M.returnCart(opts.hash, { timeout = opts.slotTimeout })
+            if opts.afterSend then
+                local restored, aerr = opts.afterSend()
+                if not restored then return false, aerr end
+            end
+            if not sent then return false, hashOrError end
+            return true, { hash = hashOrError }
+        end,
+    }, { timeout = opts.timeout or config.TASK_TIMEOUT })
+    if not dispatched then return false, dispatchError end
+    return true
+end
 
 --- Items que la turtle necesita para operar y que nunca se guardan.
 local function protectedItems()
@@ -362,7 +435,7 @@ function M.inspect()
 end
 
 --- Estado de los perifericos/protocolo.
--- @return table { modem, manager, owner, packet_slot, cart_direction, storage_hostname }
+-- @return table { modem, manager, owner, packet_slot, cart_direction }
 function M.status()
     local manager = agent.peripherals.discover(config.PERIPHERAL_TYPES.manager)
     local owner
@@ -376,7 +449,6 @@ function M.status()
         owner = owner,
         packet_slot = config.PACKET_SLOT,
         cart_direction = config.CART_DIRECTION,
-        storage_hostname = config.STORAGE_HOSTNAME,
     }
 end
 
