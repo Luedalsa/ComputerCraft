@@ -6,7 +6,7 @@
     {"path":"common/contract_net.lua","size":14869,"sha":"ea1936869be8e9710790458680f6acc87d40de13"},
     {"path":"common/contractctl.lua","size":1945,"sha":"15102cfac90c6a134f016ec4e524a1a6056f173f"},
     {"path":"common/deployer.lua","size":11050,"sha":"1a7e66240ea6aae04619bec1aa8e4e94c237359b"},
-    {"path":"common/deployer_config.lua","size":2286,"sha":"699a1ecc85e22872ba95232fe97941bb6d7876b7"},
+    {"path":"common/deployer_config.lua","size":2470,"sha":"6fafd8973d57552c049b170e8823e83b48af2fa6"},
     {"path":"common/inflate.lua","size":11060,"sha":"8e9609a9953771407cf40cfbce654d93afc11afc"},
     {"path":"common/manifest.lua","size":4625,"sha":"667e6c5352928cac862e63c01b9f9186b933d8a8"},
     {"path":"common/nbt.lua","size":6220,"sha":"2ddc16fe84b19de0f79c40dc902ced78e68ca69a"},

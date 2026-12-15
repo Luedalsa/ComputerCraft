@@ -38,6 +38,10 @@ return {
             description = "stock ticker + redstone requester",
             contraption = "create:minecart_contraption",
         },
+        ["miau.peripheralset.compacting"] = {
+            description = "basin + mechanical press + liquid burner",
+            contraption = "create:minecart_contraption",
+        },
     },
 
     -- Los estados guardados antes de los labels usaban el id corto ("stock_requester");
